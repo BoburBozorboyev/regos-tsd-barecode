@@ -61,6 +61,10 @@ input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 .empty{text-align:center;color:var(--mute);padding:24px 8px}
+.thumb{width:96px;height:96px;flex:0 0 96px;border-radius:10px;background:#e8edf3;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;text-align:center}.thumb img{width:100%;height:100%;object-fit:cover}
+.drop{border:2px dashed var(--pri2);border-radius:12px;padding:16px;text-align:center;background:#fff}.drop.over{background:#eef5fc}
+.prev{width:100%;aspect-ratio:1/1;border-radius:10px;background:#e8edf3;display:flex;align-items:center;justify-content:center;overflow:hidden}.prev img{width:100%;height:100%;object-fit:cover}
+kbd{font-family:ui-monospace,monospace;font-weight:700;background:#e8edf3;border:1px solid #c5cfdb;border-radius:6px;padding:2px 7px}
 .hint{font-size:13px;color:var(--mute);background:#fff8e6;border:1px solid #f1dca6;border-radius:9px;padding:8px 10px;margin:8px 0}
 </style>
 </head>
@@ -837,28 +841,38 @@ async function screenLookup() {
     const r = await resolveItem(term, $('#ls').value, $('#lp').value);
     if (!r.item) { $('#lres').innerHTML = '<div class="card empty">«' + esc(r.marking ? r.marking.ean : term) + '» topilmadi' + (r.marking ? ' (markirovkadan olingan shtrix kod)' : '') + '</div>'; beep(false); return; }
     beep(true);
-    const show = (x, bcs, live, lc) => {
+    const show = (x, bcs, live, lc, localImg) => {
     const it = x.item, q = x.quantity || {};
     const cost = costOf(x) != null ? costOf(x) : lc;
-    $('#lres').innerHTML = '<div class="card"><div class="big">' + esc(it.name) + '</div><div class="kv" style="margin-top:8px">' +
+    const img = localImg || imgOf(x);
+    $('#lres').innerHTML = '<div class="card"><div style="display:flex;gap:12px;align-items:flex-start">' +
+      '<div class="thumb">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span class="muted" style="font-size:12px">Rasm yo\'q</span>') + '</div>' +
+      '<div style="min-width:0"><div class="big">' + esc(it.name) + '</div>' + (it.group ? '<div class="muted">' + esc(it.group.name) + '</div>' : '') + '</div></div>' +
+      '<div class="kv" style="margin-top:8px">' +
       '<b>Kod:</b><span>' + esc(it.code) + '</span>' + (it.articul ? '<b>Artikul:</b><span>' + esc(it.articul) + '</span>' : '') +
-      (it.group ? '<b>Guruh:</b><span>' + esc(it.group.name) + '</span>' : '') +
       '<b>Qoldiq:</b><span>' + fmt(q.common) + (it.unit ? ' ' + esc(it.unit.name) : '') + '</span>' +
       '<b>Band:</b><span>' + fmt(q.booked) + '</span><b>Mavjud:</b><span>' + fmt(q.allowed) + '</span>' +
       '<b>Narx:</b><span>' + fmt(x.price, 2) + (x.pricetype ? ' (' + esc(x.pricetype.name) + ')' : '') + '</span>' +
       '<b>Oxirgi tannarx:</b><span>' + (cost != null ? fmt(cost, 2) + (costOf(x) == null ? ' <span class="muted">(oxirgi kirimdan)</span>' : '') : (live ? '— <span class="muted">(' + esc(costErr || 'REGOS bermadi') + ')</span>' : '…')) + '</span>' +
       '<b>Shtrix kodlar:</b><span>' + (bcs ? (bcs.map(b => esc(b.value)).join(', ') || '—') : '…') + '</span></div>' +
       (live ? '' : '<div class="muted" style="margin-top:4px">⏳ Qoldiq yangilanmoqda…</div>') +
-      '<button class="btn sec" id="tobc" style="margin-top:10px">🏷️ Shtrix kodlarini boshqarish</button></div>';
+      '<div class="row" style="margin-top:10px"><button class="btn" id="toedit"' + (live ? '' : ' disabled') + '>✏️ Tahrirlash</button><button class="btn sec" id="tophoto">📷 Rasm qo\'shish</button></div>' +
+      '<button class="btn sec" id="tobc" style="margin-top:8px">🏷️ Shtrix kodlarini boshqarish</button></div>';
     $('#tobc').onclick = () => go(screenBarcodes(x));
+    $('#toedit').onclick = async () => { if (await editSheet(x)) refresh(x.item.id); };
+    $('#tophoto').onclick = async () => { const d = await photoSheet(x); if (d) { show(x, bcs, live, lc, d); refresh(x.item.id, d); } };
+    };
+    // Jonli qoldiq, shtrix kodlar va tannarxni so'rab, kartochkani yangilaydi
+    const refresh = async (id, localImg) => {
+      const s = $('#ls').value, pt = $('#lp').value;
+      const f = [F('id', id)]; if (s) f.push(F('stock_id', s)); if (pt) f.push(F('price_type_id', pt));
+      const [fr, bc, lc] = await Promise.allSettled([api('item/getext', { filters: f, limit: 1 }), api('barcode/get', { filters: [F('item_id', id)] }), lastCost(id)]);
+      const x1 = (fr.status === 'fulfilled' && fr.value.result && fr.value.result[0]) || x0;
+      show(x1, bc.status === 'fulfilled' ? (bc.value.result || []) : [], true, lc.status === 'fulfilled' ? lc.value : null, localImg);
     };
     // Katalogdagi ma'lumot darhol ko'rsatiladi, so'ng jonli qoldiq va shtrix kodlar bir vaqtda so'raladi
     const x0 = r.item; show(x0, null, false);
-    const s = $('#ls').value, pt = $('#lp').value;
-    const f = [F('id', x0.item.id)]; if (s) f.push(F('stock_id', s)); if (pt) f.push(F('price_type_id', pt));
-    const [fr, bc, lc] = await Promise.allSettled([api('item/getext', { filters: f, limit: 1 }), api('barcode/get', { filters: [F('item_id', x0.item.id)] }), lastCost(x0.item.id)]);
-    const x1 = (fr.status === 'fulfilled' && fr.value.result && fr.value.result[0]) || x0;
-    show(x1, bc.status === 'fulfilled' ? (bc.value.result || []) : [], true, lc.status === 'fulfilled' ? lc.value : null);
+    await refresh(x0.item.id);
   }));
   CAT.ensure($('#ls').value, $('#lp').value);
   $('#ls').addEventListener('change', () => CAT.ensure($('#ls').value, $('#lp').value));
@@ -1082,7 +1096,7 @@ async function noVatId() {
 }
 // Sotish narxini o'rnatish: narx o'rnatish hujjati → qator → o'tkazish
 async function setSalePrice(itemId, priceTypeId, value) {
-  const d = await api('docsetprice/add', { price_type_id: +priceTypeId, description: 'MarketPro: yangi mahsulot narxi' });
+  const d = await api('docsetprice/add', { price_type_id: +priceTypeId, description: 'MarketPro: narx o\'rnatish' });
   const id = d.result.new_id;
   await api('docsetprice/lock', { ids: [id] });
   try {
@@ -1165,6 +1179,136 @@ function newItemSheet(prefill) {
       m.remove(); beep(true);
       toast(warn.length ? 'Mahsulot yaratildi, lekin ' + warn.join('; ') : 'Yaratildi: ' + name + (x.item.code ? ' (kod ' + x.item.code + ')' : ''), warn.length ? 'bad' : 'ok');
       res(x);
+    });
+  });
+}
+
+// =========================================================
+// MAHSULOT RASMI (bitta asosiy rasm)
+// =========================================================
+const imgOf = x => (x && (x.image_url || (x.item && x.item.image_url))) || '';
+// Rasmni kvadrat qilib qirqadi, 900×900 gacha kichraytiradi va JPEG qiladi
+function processImage(blob) {
+  return new Promise((res, rej) => {
+    if (!blob || !/^image\//.test(blob.type || 'image/')) return rej(new Error('Bu rasm emas'));
+    const url = URL.createObjectURL(blob); const im = new Image();
+    im.onload = () => {
+      const side = Math.min(im.naturalWidth, im.naturalHeight), out = Math.min(900, side);
+      const c = document.createElement('canvas'); c.width = c.height = out;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, out, out);
+      g.drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, 0, 0, out, out);
+      URL.revokeObjectURL(url);
+      const dataUrl = c.toDataURL('image/jpeg', 0.85);
+      res({ dataUrl, b64: dataUrl.split(',')[1] });
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Rasmni o\'qib bo\'lmadi')); };
+    im.src = url;
+  });
+}
+// Yangi rasmni saqlaydi, keyin eskilarini o'chiradi — shunda yangisi asosiy bo'ladi
+async function replaceItemImage(itemId, b64) {
+  let old = [];
+  try { const j = await api('itemimage/get', { filters: [F('item_id', itemId)] }); old = j.result || []; } catch (e) {}
+  const s = await api('itemimage/save', { item_id: itemId, file: b64 });
+  const newId = s.result && s.result.new_id;
+  for (const o of old) if (o.id !== newId) { try { await api('itemimage/delete', { id: o.id }); } catch (e) {} }
+}
+// Rasm qo'shish oynasi: kamera, galereya, Ctrl+V, sudrab tashlash. Natija: yangi rasm dataUrl yoki null
+function photoSheet(x) {
+  return new Promise(res => {
+    const pc = !matchMedia('(pointer: coarse)').matches;
+    const m = sheet('<h3>📷 Rasm: ' + esc(x.item.name) + '</h3>' +
+      '<div class="row"><button class="btn" id="ph_cam">📷 Suratga olish</button><button class="btn sec" id="ph_gal">🖼️ Galereyadan</button></div>' +
+      '<input type="file" id="ph_f1" accept="image/*" capture="environment" hidden><input type="file" id="ph_f2" accept="image/*" hidden>' +
+      (pc ? '<div class="drop" id="ph_drop" style="margin-top:10px"><b>Rasmni shu yerga qo\'ying</b><div style="margin:6px 0"><kbd>Ctrl</kbd> + <kbd>V</kbd></div><div class="muted">Rasmni nusxalang (Ctrl+C yoki «Rasmni nusxalash»), so\'ng shu oynada Ctrl+V bosing. Faylni sudrab tashlash ham mumkin.</div></div>' : '') +
+      '<div class="prev" id="ph_prev" style="margin-top:10px">' + (imgOf(x) ? '<img src="' + esc(imgOf(x)) + '" alt="">' : '<span class="muted">Rasm tanlanmagan</span>') + '</div>' +
+      '<div class="muted" id="ph_info" style="margin-top:6px">' + (imgOf(x) ? 'Hozirgi rasm. Yangisi uni almashtiradi.' : 'Rasm kvadrat qilib qirqiladi.') + '</div>' +
+      '<div class="row" style="margin-top:12px"><button class="btn sec" data-a="0">Bekor</button><button class="btn ok" data-a="1" disabled>Saqlash</button></div>');
+    const $m = s => m.querySelector(s);
+    let picked = null;
+    const take = async blob => {
+      try {
+        picked = await processImage(blob);
+        $m('#ph_prev').innerHTML = '<img src="' + picked.dataUrl + '" alt="">';
+        $m('#ph_info').textContent = 'Yangi rasm tayyor. «Saqlash»ni bosing.';
+        $m('[data-a="1"]').disabled = false; beep(true);
+      } catch (e) { toast(e.message, 'bad'); beep(false); }
+    };
+    $m('#ph_cam').onclick = () => $m('#ph_f1').click();
+    $m('#ph_gal').onclick = () => $m('#ph_f2').click();
+    ['#ph_f1', '#ph_f2'].forEach(id => $m(id).onchange = e => { const f = e.target.files && e.target.files[0]; if (f) take(f); e.target.value = ''; });
+    // Ctrl+V — oyna ochiq turganda istalgan joyda
+    const onPaste = e => {
+      const items = (e.clipboardData && e.clipboardData.items) || [];
+      for (const it of items) if (it.kind === 'file' && /^image\//.test(it.type)) { e.preventDefault(); take(it.getAsFile()); return; }
+      toast('Buferda rasm yo\'q. Avval rasmni nusxalang.', 'bad');
+    };
+    document.addEventListener('paste', onPaste);
+    const d = $m('#ph_drop');
+    if (d) {
+      d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('over'); });
+      d.addEventListener('dragleave', () => d.classList.remove('over'));
+      d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) take(f); });
+    }
+    const done = v => { document.removeEventListener('paste', onPaste); m.remove(); res(v); };
+    $m('[data-a="0"]').onclick = () => done(null);
+    m.addEventListener('click', e => { if (e.target === m) document.removeEventListener('paste', onPaste); });
+    $m('[data-a="1"]').onclick = e => busy(e.currentTarget, async () => {
+      if (!picked) throw new Error('Avval rasm tanlang');
+      await replaceItemImage(x.item.id, picked.b64);
+      toast('Rasm saqlandi', 'ok'); beep(true); done(picked.dataUrl);
+    });
+  });
+}
+
+// =========================================================
+// MAHSULOTNI TAHRIRLASH
+// =========================================================
+function editSheet(x) {
+  return new Promise(async res => {
+    let groups, units, pts;
+    try { [groups, units, pts] = await Promise.all([refList('itemgroup', 'itemgroup/get'), refList('unit', 'unit/get'), ref('pricetype')]); }
+    catch (e) { toast(e.message, 'bad'); return res(false); }
+    const it = x.item, gp = groupPaths(groups);
+    const g0 = it.group && it.group.id, u0 = it.unit && it.unit.id;
+    const pt0 = (x.pricetype && x.pricetype.id) || LS.get('newitem', {}).pt;
+    const m = sheet('<h3>✏️ Tahrirlash</h3><div class="muted">Kod: ' + esc(it.code) + ' — o\'zgarmaydi</div>' +
+      '<label>Nomi</label><input id="ed_name" maxlength="250" value="' + esc(it.name) + '">' +
+      '<label>Guruh</label><select id="ed_grp">' + (g0 ? '' : '<option value="">—</option>') + opts(gp, g0) + '</select>' +
+      '<div class="row"><div><label>O\'lchov birligi</label><select id="ed_unit">' + opts(units, u0) + '</select></div>' +
+      '<div><label>Artikul</label><input id="ed_art" maxlength="100" value="' + esc(it.articul || '') + '" placeholder="ixtiyoriy"></div></div>' +
+      '<label>Sotish narxi</label><div class="row"><input id="ed_price" inputmode="decimal" value="' + (x.price != null ? x.price : '') + '"><select id="ed_pt" style="flex:0 0 42%">' + opts(pts, pt0) + '</select></div>' +
+      '<div class="muted" style="margin-top:4px">Narx o\'zgarsa, «Narx o\'rnatish» hujjati avtomatik o\'tkaziladi.</div>' +
+      '<div class="row" style="margin-top:14px"><button class="btn sec" data-a="0">Bekor</button><button class="btn ok" data-a="1">Saqlash</button></div>');
+    const $m = s => m.querySelector(s);
+    const price0 = x.price != null ? +x.price : null;
+    // Narx turi almashtirilsa — o'sha turdagi joriy narxni ko'rsatamiz
+    $m('#ed_pt').onchange = async () => {
+      try { const j = await api('item/getext', { filters: [F('id', it.id), F('price_type_id', $m('#ed_pt').value)], limit: 1 }); const r = j.result && j.result[0]; $m('#ed_price').value = r && r.price != null ? r.price : ''; $m('#ed_price').dataset.base = r && r.price != null ? r.price : ''; } catch (e) {}
+    };
+    $m('#ed_price').dataset.base = price0 != null ? price0 : '';
+    $m('[data-a="0"]').onclick = () => { m.remove(); res(false); };
+    $m('[data-a="1"]').onclick = e => busy(e.currentTarget, async () => {
+      const name = $m('#ed_name').value.trim().replace(/\s+/g, ' ');
+      if (!name) throw new Error('Nomini kiriting');
+      const row = { id: it.id };
+      if (name !== it.name) row.name = name;
+      if ($m('#ed_grp').value && +$m('#ed_grp').value !== g0) row.group_id = +$m('#ed_grp').value;
+      if (+$m('#ed_unit').value !== u0) row.unit_id = +$m('#ed_unit').value;
+      const art = $m('#ed_art').value.trim(); if (art !== (it.articul || '')) row.articul = art;
+      const pStr = $m('#ed_price').value.trim(), base = $m('#ed_price').dataset.base;
+      const newPrice = pStr === '' ? null : num(pStr);
+      if (newPrice != null && !(newPrice >= 0)) throw new Error('Narxni to\'g\'ri kiriting');
+      const priceChanged = newPrice != null && String(newPrice) !== String(base === '' ? '' : +base);
+      if (Object.keys(row).length === 1 && !priceChanged) { m.remove(); toast('O\'zgarish yo\'q'); return res(false); }
+      if (Object.keys(row).length > 1) await api('item/edit', row);
+      if (priceChanged) {
+        try { await setSalePrice(it.id, $m('#ed_pt').value, newPrice); }
+        catch (err) { toast('Ma\'lumot saqlandi, lekin narx o\'rnatilmadi: ' + err.message, 'bad'); }
+      }
+      // Katalog keyingi safar yangilansin
+      for (const k in CAT.store) CAT.store[k].ts = 0;
+      m.remove(); beep(true); toast('Saqlandi', 'ok'); res(true);
     });
   });
 }
