@@ -65,6 +65,8 @@ input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
 .drop{border:2px dashed var(--pri2);border-radius:12px;padding:16px;text-align:center;background:#fff}.drop.over{background:#eef5fc}
 .prev{width:100%;aspect-ratio:1/1;border-radius:10px;background:#e8edf3;display:flex;align-items:center;justify-content:center;overflow:hidden}.prev img{width:100%;height:100%;object-fit:cover}
 kbd{font-family:ui-monospace,monospace;font-weight:700;background:#e8edf3;border:1px solid #c5cfdb;border-radius:6px;padding:2px 7px}
+.pct{flex:0 0 120px!important;display:flex;align-items:center;border:2px solid #9c7a12;border-radius:9px;background:#fff8e6;padding:0 8px}.pct label{margin:0;font-size:12px;font-weight:700;color:#6b5300}.pct input{border:0;background:transparent;text-align:right;font-weight:700;padding:8px 2px;min-width:0}.pct input:focus{outline:0}
+.docsum{font-size:15px;font-weight:700;color:var(--pri);background:#eef2f7;border-radius:8px;padding:8px 10px;margin-bottom:4px}
 .hint{font-size:13px;color:var(--mute);background:#fff8e6;border:1px solid #f1dca6;border-radius:9px;padding:8px 10px;margin:8px 0}
 </style>
 </head>
@@ -468,7 +470,7 @@ async function markingItem(mk, stockId, priceTypeId) {
 function pickItem(list, title) {
   return new Promise(res => {
     const m = sheet('<h3>' + esc(title || 'Mahsulotni tanlang') + '</h3><div class="list">' + list.map((x, i) =>
-      '<div class="it" data-i="' + i + '"><div class="main"><div class="t">' + esc(x.item.name) + '</div><div class="s">Kod: ' + esc(x.item.code) + (x.item.articul ? ' · Art: ' + esc(x.item.articul) : '') + '</div></div><div class="r">' + fmt(x.quantity && x.quantity.common) + '</div></div>').join('') +
+      '<div class="it" data-i="' + i + '"><div class="main"><div class="t">' + esc(x.item.name) + '</div><div class="s">Kod: ' + esc(x.item.code) + (x.item.articul ? ' · Art: ' + esc(x.item.articul) : '') + '</div></div><div class="r">' + (x.price != null && +x.price > 0 ? '<div>' + fmt(x.price, 2) + ' so\'m</div>' : '<div class="muted" style="font-weight:400">narx yo\'q</div>') + '<div class="s"' + (x.quantity && +x.quantity.common < 0 ? ' style="color:var(--bad)"' : '') + '>Qoldiq: ' + fmt(x.quantity && x.quantity.common) + '</div></div></div>').join('') +
       '</div><button class="btn sec" style="margin-top:10px">Bekor qilish</button>');
     m.querySelectorAll('.it').forEach(el => el.onclick = () => { m.remove(); res(list[+el.dataset.i]); });
     m.querySelector('.btn').onclick = () => { m.remove(); res(null); };
@@ -648,7 +650,7 @@ function screenDoc(kind, doc) {
 
     $('#view').innerHTML =
       '<div class="card"><div class="kv"><b>Hujjat:</b><span>' + esc(doc.code || doc.id) + ' · ' + dstr(doc.date || doc.open_date) + '</span><b>' + (kind === 'movement' ? 'Yo\'nalish' : kind === 'inventory' ? 'Ombor' : 'Kontragent') + ':</b><span>' + esc(T.who(doc)) + '</span>' + (T.where(doc) ? '<b>Ombor:</b><span>' + esc(T.where(doc)) + '</span>' : '') + '</div><div id="lockst" class="muted" style="margin-top:6px"></div></div>' +
-      '<div class="card"><div class="row" style="margin-bottom:4px"><b style="flex:1">Mahsulotlar</b><span class="muted" id="tot"></span></div><div class="list" id="lines"><div class="empty">Yuklanmoqda…</div></div></div>' +
+      '<div class="card"><div class="row" style="margin-bottom:4px"><b style="flex:1">Mahsulotlar</b><span class="muted" id="tot"></span></div><div id="docsum" class="docsum" style="display:none"></div><div class="list" id="lines"><div class="empty">Yuklanmoqda…</div></div></div>' +
       '<button class="btn ok" id="fin">' + T.finishText + '</button>';
 
     let catInfo = '', lockInfo = '';
@@ -670,10 +672,11 @@ function screenDoc(kind, doc) {
     const qtyOf = l => kind === 'inventory' ? l.actual_quantity : l.quantity;
     const draw = () => {
       $('#tot').textContent = lines.length + ' qator · jami ' + fmt(lines.reduce((s, l) => s + (+qtyOf(l) || 0), 0));
+      if (kind === 'purchase') { const ds = $('#docsum'); ds.style.display = lines.length ? 'block' : 'none'; ds.textContent = 'Hujjat summasi (tannarx): ' + fmt(lines.reduce((s, l) => s + (+l.quantity || 0) * (+l.cost || 0), 0), 2) + ' so\'m'; }
       $('#lines').innerHTML = lines.length ? lines.map((l, i) => {
         const it = l.item || {};
         let s = 'Kod: ' + esc(it.code || l.item_id);
-        if (kind === 'purchase') s += ' · Tannarx: ' + fmt(l.cost, 2) + (l.price ? ' · Narx: ' + fmt(l.price, 2) : '');
+        if (kind === 'purchase') s += ' · Tannarx: ' + fmt(l.cost, 2) + ' · <b style="color:var(--ink)">Jami: ' + fmt((+l.quantity || 0) * (+l.cost || 0), 2) + '</b>' + (l.price ? ' · Narx: ' + fmt(l.price, 2) : '');
         if (kind === 'wholesale') s += ' · Narx: ' + fmt(l.price, 2);
         if (kind === 'inventory') s += ' · Hisobda: ' + fmt(l.registered_quantity);
         return '<div class="it" data-i="' + i + '"><div class="main"><div class="t">' + esc(it.name || ('Mahsulot #' + l.item_id)) + '</div><div class="s">' + s + '</div></div><div class="r big">' + fmt(qtyOf(l)) + '</div></div>';
@@ -692,14 +695,17 @@ function screenDoc(kind, doc) {
       if (existing) h += '<div class="hint">Bu mahsulot hujjatda bor: ' + fmt(qtyOf(existing)) + '. Kiritilgan son unga qo\'shiladi.</div>';
       h += '<label>' + (kind === 'inventory' ? 'Sanalgan miqdor' : 'Miqdor') + '</label><input id="lq" inputmode="decimal" value="1">';
       if (f.includes('cost')) h += '<label>Tannarx (kirim narxi, 1 dona uchun)</label><div class="row"><input id="lc" inputmode="decimal" value="' + (existing ? existing.cost : (costOf(x) || 0)) + '"><button type="button" class="btn sec sm boxbtn" style="flex:0 0 auto">📦 Korobka</button></div>';
-      if (f.includes('price')) h += '<label>Sotish narxi' + (kind === 'purchase' ? ' (ixtiyoriy)' : '') + '</label><input id="lp" inputmode="decimal" value="' + (existing ? (existing.price || '') : (x.price || '')) + '">';
+      const pv = existing ? (existing.price || '') : (x.price || '');
+      if (f.includes('price') && f.includes('cost')) h += '<label>Sotish narxi (ixtiyoriy)</label><div class="row"><input id="lp" inputmode="decimal" value="' + pv + '">' + pctBox('lpct') + '</div><div class="muted" id="lpct_info" style="margin-top:4px"></div>';
+      else if (f.includes('price')) h += '<label>Sotish narxi</label><input id="lp" inputmode="decimal" value="' + pv + '">';
       h += '<div class="row" style="margin-top:12px"><button class="btn sec" data-a="0">Bekor</button><button class="btn" data-a="1">Qo\'shish</button></div>';
       const m = sheet(h); const qi = m.querySelector('#lq'); qi.select(); qi.focus();
       bindBox(m, '#lq', '#lc');
+      bindPct(m, '#lc', '#lp', '#lpct');
       // Tannarx bo'sh bo'lsa — oxirgi kirimdan olib, maydonga qo'yamiz (foydalanuvchi o'zgartirmagan bo'lsa)
       if (costOf(x) == null) lastCost(it.id).then(v => {
         const el = m.querySelector('#lcost'); if (el) el.innerHTML = v != null ? fmt(v, 2) + ' <span class="muted">(oxirgi kirimdan)</span>' : '—';
-        const ci = m.querySelector('#lc'); if (ci && !existing && v != null && (ci.value === '0' || ci.value === '')) ci.value = v;
+        const ci = m.querySelector('#lc'); if (ci && !existing && v != null && (ci.value === '0' || ci.value === '')) { ci.value = v; ci.dispatchEvent(new Event('input')); }
       });
       m.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') m.querySelector('[data-a="1"]').click(); }));
       m.querySelector('[data-a="0"]').onclick = () => { m.remove(); res(null); };
@@ -750,10 +756,12 @@ function screenDoc(kind, doc) {
       let h = '<h3>' + esc(it.name || 'Mahsulot #' + l.item_id) + '</h3>';
       h += '<label>' + (kind === 'inventory' ? 'Sanalgan miqdor' : 'Miqdor') + '</label><input id="eq" inputmode="decimal" value="' + qtyOf(l) + '">';
       if (f.includes('cost')) h += '<label>Tannarx (1 dona uchun)</label><div class="row"><input id="ec" inputmode="decimal" value="' + (l.cost || 0) + '"><button type="button" class="btn sec sm boxbtn" style="flex:0 0 auto">📦 Korobka</button></div>';
-      if (f.includes('price')) h += '<label>Narx</label><input id="ep2" inputmode="decimal" value="' + (l.price || '') + '">';
+      if (f.includes('price') && f.includes('cost')) h += '<label>Sotish narxi</label><div class="row"><input id="ep2" inputmode="decimal" value="' + (l.price || '') + '">' + pctBox('epct') + '</div><div class="muted" id="epct_info" style="margin-top:4px"></div>';
+      else if (f.includes('price')) h += '<label>Narx</label><input id="ep2" inputmode="decimal" value="' + (l.price || '') + '">';
       h += '<div class="row" style="margin-top:12px"><button class="btn bad" data-a="del">O\'chirish</button><button class="btn" data-a="save">Saqlash</button></div>';
       const m = sheet(h);
       bindBox(m, '#eq', '#ec');
+      bindPct(m, '#ec', '#ep2', '#epct');
       m.querySelector('[data-a="save"]').onclick = e => busy(e.currentTarget, async () => {
         const q = num(m.querySelector('#eq').value);
         if (!(q > 0) && !(kind === 'inventory' && q === 0)) throw new Error('Miqdorni to\'g\'ri kiriting');
@@ -834,7 +842,7 @@ async function screenLookup() {
   let stocks = [], pts = [];
   try { [stocks, pts] = await Promise.all([ref('stock'), ref('pricetype')]); } catch (e) { toast(e.message, 'bad'); }
   const L = LS.get('lookup', {});
-  $('#view').innerHTML = '<div class="card"><div class="row"><div><label>Ombor</label><select id="ls"><option value="">Barchasi</option>' + opts(stocks, L.s) + '</select></div><div><label>Narx turi</label><select id="lp"><option value="">—</option>' + opts(pts, L.p) + '</select></div></div></div><div id="lres"><div class="empty">Shtrix kodni skanerlang yoki nomini yozing</div></div>';
+  $('#view').innerHTML = '<div class="card"><div class="row"><div><label>Ombor</label><select id="ls"><option value="">Barchasi</option>' + opts(stocks, L.s) + '</select></div><div><label>Narx turi</label><select id="lp"><option value="">—</option>' + opts(pts, L.p != null ? L.p : (pts[0] && pts[0].id)) + '</select></div></div></div><div id="lres"><div class="empty">Shtrix kodni skanerlang yoki nomini yozing</div></div>';
   const save = () => LS.set('lookup', { s: $('#ls').value, p: $('#lp').value });
   $('#ls').onchange = save; $('#lp').onchange = save;
   setScan(term => busy(null, async () => {
@@ -1311,6 +1319,26 @@ function editSheet(x) {
       m.remove(); beep(true); toast('Saqlandi', 'ok'); res(true);
     });
   });
+}
+
+// ---------- Ustama foizi (Foiz) ----------
+// Narx yozilsa — foiz hisoblanadi; foiz yozilsa — narx hisoblanadi (butun so'mgacha)
+const pctBox = id => '<div class="pct"><label for="' + id + '">Foiz</label><input id="' + id + '" inputmode="decimal" placeholder="—"><b>%</b></div>';
+function bindPct(m, cSel, pSel, pctSel) {
+  const c = m.querySelector(cSel), p = m.querySelector(pSel), q = m.querySelector(pctSel);
+  if (!c || !p || !q) return;
+  const info = m.querySelector(pctSel + '_info');
+  const r1 = v => Math.round(v * 10) / 10;
+  const showInfo = () => {
+    const cv = num(c.value), pv = num(p.value);
+    if (info) info.textContent = cv > 0 && pv > 0 ? 'Ustama: ' + fmt(pv - cv, 2) + ' so\'m' : '';
+  };
+  const fromPrice = () => { const cv = num(c.value), pv = num(p.value); q.value = cv > 0 && pv > 0 ? String(r1((pv - cv) / cv * 100)).replace('.', ',') : ''; showInfo(); };
+  const fromPct = () => { const cv = num(c.value), pc = num(q.value); if (cv > 0 && isFinite(pc)) p.value = Math.round(cv * (1 + pc / 100)); showInfo(); };
+  p.addEventListener('input', fromPrice);
+  q.addEventListener('input', fromPct);
+  c.addEventListener('input', fromPrice); // tannarx o'zgarsa — narx o'zgarmaydi, foiz qayta hisoblanadi
+  fromPrice();
 }
 
 // ---------- Korobka kalkulyatori ----------
