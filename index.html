@@ -21,7 +21,7 @@ main{padding:12px;max-width:720px;margin:0 auto;padding-bottom:90px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 12px;text-align:center;cursor:pointer;font-weight:600}
 .tile .ic{font-size:30px;display:block;margin-bottom:6px}
-.tile.wide{grid-column:1/-1;background:#eef5fc;border-color:#b9d3ec}
+.tile.wide{grid-column:1/-1;background:#eef5fc;border-color:#b9d3ec}.tile.wide.plain{background:var(--card);border-color:var(--line)}.tile.accent{background:#fff4e5;border:2px solid #c25e00}
 label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
 input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
 input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
@@ -66,6 +66,7 @@ input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
 .prev{width:100%;aspect-ratio:1/1;border-radius:10px;background:#e8edf3;display:flex;align-items:center;justify-content:center;overflow:hidden}.prev img{width:100%;height:100%;object-fit:cover}
 kbd{font-family:ui-monospace,monospace;font-weight:700;background:#e8edf3;border:1px solid #c5cfdb;border-radius:6px;padding:2px 7px}
 .pct{flex:0 0 120px!important;display:flex;align-items:center;border:2px solid #9c7a12;border-radius:9px;background:#fff8e6;padding:0 8px}.pct label{margin:0;font-size:12px;font-weight:700;color:#6b5300}.pct input{border:0;background:transparent;text-align:right;font-weight:700;padding:8px 2px;min-width:0}.pct input:focus{outline:0}
+.docsum.ret{color:#7a3b00;background:#fff4e5}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}.chip.on{border:2px solid #c25e00;background:#fff4e5;color:#7a3b00;font-weight:600}
 .docsum{font-size:15px;font-weight:700;color:var(--pri);background:#eef2f7;border-radius:8px;padding:8px 10px;margin-bottom:4px}
 .hint{font-size:13px;color:var(--mute);background:#fff8e6;border:1px solid #f1dca6;border-radius:9px;padding:8px 10px;margin:8px 0}
 </style>
@@ -304,14 +305,21 @@ const DOCS = {
     header: ['sender', 'receiver']
   },
   wholesale: {
-    title: 'Jo\'natish', long: 'Kontragentga jo\'natish', icon: '📤',
+    title: 'Jo\'natish', sub: 'Sotuv (optom)', long: 'Kontragentga jo\'natish (sotuv)', icon: '📤',
     doc: 'docwholesale', op: 'wholesaleoperation', finish: 'perform', finishText: 'Hujjatni o\'tkazish',
     stockOf: d => d.stock && d.stock.id, who: d => (d.partner && d.partner.name) || '', where: d => (d.stock && d.stock.name) || '',
     lineFields: ['quantity', 'price'],
     header: ['partner', 'stock', 'currency', 'vat', 'pricetype']
   },
+  returns: {
+    title: 'Qaytarish', sub: 'Ta\'minotchiga qaytarish', long: 'Ta\'minotchiga qaytarish', icon: '↩️', accent: true,
+    doc: 'docreturnstopartner', op: 'returnstopartneroperation', finish: 'perform', finishText: 'Hujjatni o\'tkazish',
+    stockOf: d => d.stock && d.stock.id, who: d => (d.partner && d.partner.name) || '', where: d => (d.stock && d.stock.name) || '',
+    lineFields: ['quantity', 'cost'],
+    header: ['partner', 'stock', 'currency', 'vat', 'reason']
+  },
   inventory: {
-    title: 'Inventarizatsiya', long: 'Inventarizatsiya (sanoq)', icon: '📋',
+    title: 'Inventarizatsiya', wide: true, long: 'Inventarizatsiya (sanoq)', icon: '📋',
     doc: 'docinventory', op: 'inventoryoperation', finish: 'close', finishText: 'Inventarizatsiyani yopish',
     stockOf: d => d.stock && d.stock.id, who: d => (d.stock && d.stock.name) || '', where: () => '',
     lineFields: ['actual_quantity'],
@@ -513,7 +521,7 @@ async function screenHome() {
   setTitle('MarketPro');
   if (!baseUrl()) { stack.length = 0; return go(screenSettings, false); }
   $('#view').innerHTML = '<div class="tiles">' +
-    Object.entries(DOCS).map(([k, d]) => '<div class="tile" data-k="' + k + '"><span class="ic">' + d.icon + '</span>' + d.title + '</div>').join('') +
+    Object.entries(DOCS).map(([k, d]) => '<div class="tile' + (d.wide ? ' wide plain' : '') + (d.accent ? ' accent' : '') + '" data-k="' + k + '"><span class="ic">' + d.icon + '</span>' + d.title + (d.sub ? '<div class="muted" style="font-weight:400;font-size:12px">' + d.sub + '</div>' : '') + '</div>').join('') +
     '<div class="tile wide" data-k="barcode"><span class="ic">🏷️</span>Shtrix kodlar<div class="muted" style="font-weight:400">Mahsulotga shtrix kod qo\'shish, yaratish, o\'chirish</div></div>' +
     '<div class="tile wide" data-k="newitem" style="background:#fff"><span class="ic">➕</span>Yangi mahsulot<div class="muted" style="font-weight:400">Nomenklatura yaratish: nom, guruh, shtrix kod, narx</div></div>' +
     '<div class="tile wide" data-k="lookup" style="background:#fff"><span class="ic">🔎</span>Mahsulot ma\'lumoti<div class="muted" style="font-weight:400">Narx va qoldiqni ko\'rish</div></div>' +
@@ -577,20 +585,22 @@ function screenDocNew(kind) {
     const last = LS.get('last_' + kind, {});
     const baseCur = (curs.find(c => c.is_base) || curs[0] || {}).id;
     let h = '<div class="card">';
-    if (T.header.includes('partner')) h += '<label>Kontragent</label><div class="row"><input id="pname" readonly placeholder="Tanlang…" value="' + esc(last.partner_name || '') + '"><button class="btn sec sm" id="ppick" style="flex:0 0 auto">Tanlash</button></div><input type="hidden" id="pid" value="' + esc(last.partner_id || '') + '">';
+    if (T.header.includes('partner')) h += '<label>' + (kind === 'returns' ? 'Ta\'minotchi (kimga qaytariladi)' : 'Kontragent') + '</label><div class="row"><input id="pname" readonly placeholder="Tanlang…" value="' + esc(last.partner_name || '') + '"><button class="btn sec sm" id="ppick" style="flex:0 0 auto">Tanlash</button></div><input type="hidden" id="pid" value="' + esc(last.partner_id || '') + '">';
     if (T.header.includes('stock')) h += '<label>Ombor</label><select id="stock">' + opts(stocks, last.stock_id) + '</select>';
     if (T.header.includes('sender')) h += '<label>Jo\'natuvchi ombor</label><select id="sender">' + opts(stocks, last.sender) + '</select><label>Qabul qiluvchi ombor</label><select id="receiver">' + opts(stocks, last.receiver || (stocks[1] && stocks[1].id)) + '</select>';
     if (T.header.includes('currency')) h += '<label>Valyuta</label><select id="cur">' + opts(curs, last.currency_id || baseCur) + '</select>';
     if (T.header.includes('vat')) h += '<label>QQS hisoblash</label><select id="vat">' + [['No', 'QQSsiz'], ['Exclude', 'Summa ichida'], ['Include', 'Summaga qo\'shiladi']].map(([v, t]) => '<option value="' + v + '"' + ((last.vat || 'Exclude') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
     if (T.header.includes('pricetype')) h += '<label>Narx turi' + (kind === 'inventory' ? '' : ' (ixtiyoriy)') + '</label><select id="pt">' + (kind === 'inventory' ? '' : '<option value="">—</option>') + opts(pts, last.price_type_id) + '</select>';
     if (T.header.includes('full')) h += '<label>Inventarizatsiya turi</label><select id="full"><option value="0">Qisman — faqat skanerlangan mahsulotlar</option><option value="1">To\'liq — ombordagi barcha qoldiqlar</option></select><div class="hint">To\'liq turida REGOS yopilganda ombordagi barcha qoldiqli mahsulotlarni qo\'shadi va qo\'lda qo\'shishni cheklashi mumkin. TSD uchun odatda «Qisman» tanlanadi.</div>';
-    h += '<label>Izoh (ixtiyoriy)</label><input id="desc" maxlength="300">';
+    if (T.header.includes('reason')) h += '<label>Sabab</label><div class="chips" id="reason">' + ['Muddati o\'tgan', 'Brak / shikastlangan', 'Almashtirish', 'Boshqa'].map((r, i) => '<button type="button" class="chip' + (i === 0 ? ' on' : '') + '" data-r="' + r + '">' + r + '</button>').join('') + '</div>';
+    h += '<label>Izoh (ixtiyoriy)</label><input id="desc" maxlength="250">';
     h += '<button class="btn" id="create" style="margin-top:12px">Yaratish va ochish</button></div>';
     $('#view').innerHTML = h;
+    if ($('#reason')) $('#reason').querySelectorAll('.chip').forEach(c => c.onclick = () => { $('#reason').querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); });
     if ($('#ppick')) $('#ppick').onclick = async () => { const p = await pickPartner(); if (p) { $('#pid').value = p.id; $('#pname').value = p.name; } };
     if ($('#pname')) $('#pname').onclick = () => $('#ppick').click();
     $('#create').onclick = e => busy(e.currentTarget, async () => {
-      const body = { date: today() }; const mem = {};
+      const body = { date: today() }; const mem = {}; let doc_reason = '';
       const v = id => $(id) ? $(id).value : '';
       if (T.header.includes('partner')) { if (!v('#pid')) throw new Error('Kontragentni tanlang'); body.partner_id = +v('#pid'); mem.partner_id = body.partner_id; mem.partner_name = v('#pname'); }
       if (T.header.includes('stock')) { body.stock_id = +v('#stock'); mem.stock_id = body.stock_id; }
@@ -602,13 +612,14 @@ function screenDocNew(kind) {
         if (!body.price_type_id) throw new Error('Narx turini tanlang');
         delete body.date; body.open_date = today(); body.compare_type = 'operation_date'; body.full = v('#full') === '1'; body.create_docinout = true;
       }
-      if (v('#desc')) body.description = v('#desc');
+      if (T.header.includes('reason')) { const on = $('#reason .chip.on'); const rs = on ? on.dataset.r : ''; body.description = ('Sabab: ' + rs + (v('#desc') ? ' — ' + v('#desc') : '')).slice(0, 300); doc_reason = rs; void doc_reason; }
+      else if (v('#desc')) body.description = v('#desc');
       const j = await api(T.doc + '/add', body);
       LS.set('last_' + kind, mem);
       const id = j.result.new_id;
       // Hujjatni qayta so'ramaymiz: sarlavha ma'lumotlari bizda bor
       const byId = (arr, x) => arr.find(a => a.id === x) || { id: x, name: '' };
-      const doc = { id, date: body.date, open_date: body.open_date };
+      const doc = { id, date: body.date, open_date: body.open_date, description: body.description };
       if (body.partner_id) doc.partner = { id: body.partner_id, name: mem.partner_name };
       if (body.stock_id) doc.stock = byId(stocks, body.stock_id);
       if (body.stock_sender_id) { doc.stock_sender = byId(stocks, body.stock_sender_id); doc.stock_receiver = byId(stocks, body.stock_receiver_id); }
@@ -649,7 +660,7 @@ function screenDoc(kind, doc) {
     ctx.leave = () => { if (locked) { locked = false; api(T.doc + '/unlock', { ids: [doc.id] }).catch(() => {}); } };
 
     $('#view').innerHTML =
-      '<div class="card"><div class="kv"><b>Hujjat:</b><span>' + esc(doc.code || doc.id) + ' · ' + dstr(doc.date || doc.open_date) + '</span><b>' + (kind === 'movement' ? 'Yo\'nalish' : kind === 'inventory' ? 'Ombor' : 'Kontragent') + ':</b><span>' + esc(T.who(doc)) + '</span>' + (T.where(doc) ? '<b>Ombor:</b><span>' + esc(T.where(doc)) + '</span>' : '') + '</div><div id="lockst" class="muted" style="margin-top:6px"></div></div>' +
+      '<div class="card"><div class="kv"><b>Hujjat:</b><span>' + esc(doc.code || doc.id) + ' · ' + dstr(doc.date || doc.open_date) + '</span><b>' + (kind === 'movement' ? 'Yo\'nalish' : kind === 'inventory' ? 'Ombor' : kind === 'returns' ? 'Ta\'minotchi' : 'Kontragent') + ':</b><span>' + esc(T.who(doc)) + '</span>' + (T.where(doc) ? '<b>Ombor:</b><span>' + esc(T.where(doc)) + '</span>' : '') + (kind === 'returns' && doc.description ? '<b>Izoh:</b><span>' + esc(doc.description) + '</span>' : '') + '</div><div id="lockst" class="muted" style="margin-top:6px"></div></div>' +
       '<div class="card"><div class="row" style="margin-bottom:4px"><b style="flex:1">Mahsulotlar</b><span class="muted" id="tot"></span></div><div id="docsum" class="docsum" style="display:none"></div><div class="list" id="lines"><div class="empty">Yuklanmoqda…</div></div></div>' +
       '<button class="btn ok" id="fin">' + T.finishText + '</button>';
 
@@ -672,12 +683,14 @@ function screenDoc(kind, doc) {
     const qtyOf = l => kind === 'inventory' ? l.actual_quantity : l.quantity;
     const draw = () => {
       $('#tot').textContent = lines.length + ' qator · jami ' + fmt(lines.reduce((s, l) => s + (+qtyOf(l) || 0), 0));
+      if (kind === 'returns') { const ds = $('#docsum'); ds.style.display = lines.length ? 'block' : 'none'; ds.classList.add('ret'); ds.textContent = 'Qaytarish summasi: ' + fmt(lines.reduce((s, l) => s + (+l.quantity || 0) * (+l.cost || 0), 0), 2) + ' so\'m'; }
       if (kind === 'purchase') { const ds = $('#docsum'); ds.style.display = lines.length ? 'block' : 'none'; ds.textContent = 'Hujjat summasi (tannarx): ' + fmt(lines.reduce((s, l) => s + (+l.quantity || 0) * (+l.cost || 0), 0), 2) + ' so\'m'; }
       $('#lines').innerHTML = lines.length ? lines.map((l, i) => {
         const it = l.item || {};
         let s = 'Kod: ' + esc(it.code || l.item_id);
         if (kind === 'purchase') s += ' · Tannarx: ' + fmt(l.cost, 2) + ' · <b style="color:var(--ink)">Jami: ' + fmt((+l.quantity || 0) * (+l.cost || 0), 2) + '</b>' + (l.price ? ' · Narx: ' + fmt(l.price, 2) : '');
         if (kind === 'wholesale') s += ' · Narx: ' + fmt(l.price, 2);
+        if (kind === 'returns') s += ' · Narx: ' + fmt(l.cost, 2) + ' · <b style="color:var(--ink)">Jami: ' + fmt((+l.quantity || 0) * (+l.cost || 0), 2) + '</b>';
         if (kind === 'inventory') s += ' · Hisobda: ' + fmt(l.registered_quantity);
         return '<div class="it" data-i="' + i + '"><div class="main"><div class="t">' + esc(it.name || ('Mahsulot #' + l.item_id)) + '</div><div class="s">' + s + '</div></div><div class="r big">' + fmt(qtyOf(l)) + '</div></div>';
       }).join('') : '<div class="empty">Hali mahsulot yo\'q. Shtrix kodni skanerlang yoki nomini yozing.</div>';
@@ -693,8 +706,8 @@ function screenDoc(kind, doc) {
         (x.price != null ? '<b>Narx:</b><span>' + fmt(x.price, 2) + '</span>' : '') +
         '<b>Oxirgi tannarx:</b><span id="lcost">' + (costOf(x) != null ? fmt(costOf(x), 2) : '…') + '</span></div>';
       if (existing) h += '<div class="hint">Bu mahsulot hujjatda bor: ' + fmt(qtyOf(existing)) + '. Kiritilgan son unga qo\'shiladi.</div>';
-      h += '<label>' + (kind === 'inventory' ? 'Sanalgan miqdor' : 'Miqdor') + '</label><input id="lq" inputmode="decimal" value="1">';
-      if (f.includes('cost')) h += '<label>Tannarx (kirim narxi, 1 dona uchun)</label><div class="row"><input id="lc" inputmode="decimal" value="' + (existing ? existing.cost : (costOf(x) || 0)) + '"><button type="button" class="btn sec sm boxbtn" style="flex:0 0 auto">📦 Korobka</button></div>';
+      h += '<label>' + (kind === 'inventory' ? 'Sanalgan miqdor' : kind === 'returns' ? 'Qaytariladigan miqdor' : 'Miqdor') + '</label><input id="lq" inputmode="decimal" value="1">';
+      if (f.includes('cost')) h += '<label>' + (kind === 'returns' ? 'Qaytarish narxi (1 dona) — kirim narxi bo\'yicha' : 'Tannarx (kirim narxi, 1 dona uchun)') + '</label><div class="row"><input id="lc" inputmode="decimal" value="' + (existing ? existing.cost : (costOf(x) || 0)) + '"><button type="button" class="btn sec sm boxbtn" style="flex:0 0 auto">📦 Korobka</button></div>';
       const pv = existing ? (existing.price || '') : (x.price || '');
       if (f.includes('price') && f.includes('cost')) h += '<label>Sotish narxi (ixtiyoriy)</label><div class="row"><input id="lp" inputmode="decimal" value="' + pv + '">' + pctBox('lpct') + '</div><div class="muted" id="lpct_info" style="margin-top:4px"></div>';
       else if (f.includes('price')) h += '<label>Sotish narxi</label><input id="lp" inputmode="decimal" value="' + pv + '">';
@@ -738,6 +751,7 @@ function screenDoc(kind, doc) {
           Object.assign(ex, row);
         } else {
           const row = { document_id: doc.id, item_id: x.item.id, quantity: r.q };
+          if (kind === 'returns') row.cost = r.cost;
           if (kind === 'purchase') { row.cost = r.cost; if (r.price != null && !isNaN(r.price)) row.price = r.price; }
           if (kind === 'wholesale' && r.price != null && !isNaN(r.price)) { row.price = r.price; row.price2 = r.price; }
           const j = await api(T.op + '/add', [row]);
