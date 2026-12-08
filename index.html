@@ -661,6 +661,7 @@ function screenDoc(kind, doc) {
 
     $('#view').innerHTML =
       '<div class="card"><div class="kv"><b>Hujjat:</b><span>' + esc(doc.code || doc.id) + ' · ' + dstr(doc.date || doc.open_date) + '</span><b>' + (kind === 'movement' ? 'Yo\'nalish' : kind === 'inventory' ? 'Ombor' : kind === 'returns' ? 'Ta\'minotchi' : 'Kontragent') + ':</b><span>' + esc(T.who(doc)) + '</span>' + (T.where(doc) ? '<b>Ombor:</b><span>' + esc(T.where(doc)) + '</span>' : '') + (kind === 'returns' && doc.description ? '<b>Izoh:</b><span>' + esc(doc.description) + '</span>' : '') + '</div><div id="lockst" class="muted" style="margin-top:6px"></div></div>' +
+      (kind !== 'inventory' ? '<button class="btn sec" id="prt" style="margin-bottom:10px">🖨️ ' + (isPhone() ? 'Ulashish (Telegram)' : 'Chop etish / Saqlash') + '</button>' : '') +
       '<div class="card"><div class="row" style="margin-bottom:4px"><b style="flex:1">Mahsulotlar</b><span class="muted" id="tot"></span></div><div id="docsum" class="docsum" style="display:none"></div><div class="list" id="lines"><div class="empty">Yuklanmoqda…</div></div></div>' +
       '<button class="btn ok" id="fin">' + T.finishText + '</button>';
 
@@ -736,7 +737,7 @@ function screenDoc(kind, doc) {
       const r = await lineSheet(x, ex);
       if (!r) return;
       // Faqat bitta so'rov yuboriladi; ro'yxat butunlay qayta yuklanmaydi, ekranda o'zimiz yangilaymiz
-      const itemInfo = { id: x.item.id, name: x.item.name, code: x.item.code };
+      const itemInfo = { id: x.item.id, name: x.item.name, code: x.item.code, unit: x.item.unit ? { name: x.item.unit.name } : null };
       const newId = j => { const r = (j && j.result) || {}; return (r.ids && r.ids[0]) || r.new_id || (r.new_ids && r.new_ids[0]); };
       await busy(null, async () => {
         if (kind === 'inventory') {
@@ -839,6 +840,7 @@ function screenDoc(kind, doc) {
       });
     };
 
+    if ($('#prt')) $('#prt').onclick = () => { if (!lines.length) return toast('Hujjatda mahsulot yo\'q', 'bad'); printMenu(kind, doc, lines); };
     setScan(onScan, 'Shtrix kod, markirovka yoki nom…');
     // Band qilish va qatorlarni yuklash bir vaqtda (parallel) bajariladi
     // (REGOS qatorlarni o'zgartirishdan oldin hujjat band qilinishini talab qiladi)
@@ -1353,6 +1355,204 @@ function bindPct(m, cSel, pSel, pctSel) {
   q.addEventListener('input', fromPct);
   c.addEventListener('input', fromPrice); // tannarx o'zgarsa — narx o'zgarmaydi, foiz qayta hisoblanadi
   fromPrice();
+}
+
+// =========================================================
+// CHOP ETISH / WORD / ULASHISH (nakladnoy)
+// =========================================================
+const isPhone = () => matchMedia('(pointer: coarse)').matches && !!navigator.share;
+const m2 = v => Number(v || 0).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const q3 = v => Number(v || 0).toLocaleString('ru-RU', { maximumFractionDigits: 3 });
+const padCode = c => /^\d+$/.test(String(c || '')) ? String(c).padStart(6, '0') : String(c || '');
+
+// Hujjat ma'lumotlarini bosma uchun yig'ish
+async function docPrintData(kind, doc, lines) {
+  const T = DOCS[kind];
+  let h = doc;
+  try { const j = await api(T.doc + '/get', { filters: [F('id', doc.id)], limit: 1 }); if (j.result && j.result[0]) h = Object.assign({}, doc, j.result[0]); } catch (e) {}
+  const c = CAT.peek(T.stockOf(h), h.price_type && h.price_type.id) || CAT.peek(0, 0);
+  const unitOf = l => (l.item && l.item.unit && l.item.unit.name) || (c && c.items.get(l.item_id || (l.item && l.item.id)) && (c.items.get(l.item_id || l.item.id).item.unit || {}).name) || 'шт';
+  const withPrice = kind !== 'movement';
+  const priceOf = l => kind === 'wholesale' ? +l.price || 0 : +l.cost || 0;
+  const rows = lines.slice().reverse().map((l, i) => {
+    const it = l.item || {};
+    const q = +l.quantity || 0, p = priceOf(l);
+    return { n: i + 1, code: padCode(it.code || l.item_id), name: it.name || ('#' + l.item_id), unit: unitOf(l), qty: q, price: p, sum: q * p };
+  });
+  const titles = { purchase: 'НАКЛАДНАЯ СЧЁТ-ФАКТУРА', wholesale: 'НАКЛАДНАЯ', returns: 'НАКЛАДНАЯ НА ВОЗВРАТ ПОСТАВЩИКУ', movement: 'НАКЛАДНАЯ НА ПЕРЕМЕЩЕНИЕ' };
+  const nm = o => (o && o.name) || '';
+  let left, right;
+  if (kind === 'movement') { left = ['Откуда:', nm(h.stock_sender)]; right = ['Куда:', nm(h.stock_receiver)]; }
+  else { left = ['Склад:', nm(h.stock)]; right = [kind === 'wholesale' ? 'Покупатель:' : kind === 'returns' ? 'Поставщик:' : 'Контрагент:', nm(h.partner)]; }
+  return {
+    kind, title: titles[kind] || 'НАКЛАДНАЯ', no: h.code || String(h.id), date: dstr(h.date || h.open_date), left, right,
+    withPrice, sumHead: kind === 'purchase' ? 'Стоимость Поставки' : 'Сумма', rows,
+    total: rows.reduce((s, r) => s + r.sum, 0), totalQty: rows.reduce((s, r) => s + r.qty, 0),
+    note: kind === 'returns' ? (h.description || '') : '', file: 'Nakladnoy_' + String(h.code || h.id).replace(/[^\w\-]+/g, '_')
+  };
+}
+
+// A4 (printer va Word uchun bitta HTML)
+function htmlA4(d, forWord) {
+  const th = 'border:1px solid #000;padding:3pt 4pt;font-weight:bold;', td = 'border:1px solid #000;padding:2pt 4pt;', r = 'text-align:right;white-space:nowrap;';
+  const wd = d.withPrice ? [4, 9, 43, 6, 8, 14, 16] : [5, 11, 60, 10, 14];
+  const w = i => 'width:' + wd[i] + '%;';
+  const thr = th + 'text-align:right;';
+  const head = '<tr><td width="' + wd[0] + '%" style="' + th + w(0) + 'text-align:center">№</td><td width="' + wd[1] + '%" style="' + th + w(1) + '">Код</td><td width="' + wd[2] + '%" style="' + th + w(2) + '">Наименование товаров</td><td width="' + wd[3] + '%" style="' + th + w(3) + '">Ед. изм.</td><td width="' + wd[4] + '%" style="' + thr + w(4) + '">Кол-во</td>' +
+    (d.withPrice ? '<td width="' + wd[5] + '%" style="' + thr + w(5) + '">Цена</td><td width="' + wd[6] + '%" style="' + thr + w(6) + '">' + d.sumHead + '</td>' : '') + '</tr>';
+  const body = d.rows.map(x => '<tr><td style="' + td + 'text-align:center">' + x.n + '</td><td nowrap style="' + td + 'white-space:nowrap">' + esc(x.code) + '</td><td style="' + td + '">' + esc(x.name) + '</td><td style="' + td + '">' + esc(x.unit) + '</td><td nowrap style="' + td + r + '">' + q3(x.qty) + '</td>' +
+    (d.withPrice ? '<td nowrap style="' + td + r + '">' + m2(x.price) + '</td><td nowrap style="' + td + r + '">' + m2(x.sum) + '</td>' : '') + '</tr>').join('');
+  const foot = '<tr><td colspan="4" style="' + td + r + 'font-weight:bold">Итого:</td><td style="' + td + r + 'font-weight:bold">' + q3(d.totalQty) + '</td>' + (d.withPrice ? '<td style="' + td + '"></td><td style="' + td + r + 'font-weight:bold">' + m2(d.total) + '</td>' : '') + '</tr>';
+  const inner =
+    '<p style="text-align:center;margin:0;font-weight:bold;font-size:13pt">' + d.title + '</p>' +
+    '<p style="text-align:center;margin:0;font-weight:bold">№ ' + esc(d.no) + '</p>' +
+    '<p style="text-align:center;margin:0 0 10pt;font-weight:bold">от ' + esc(d.date) + ' г.</p>' +
+    '<table style="width:100%;border-collapse:collapse;margin-bottom:8pt"><tr><td width="50%" style="width:50%;font-weight:bold;vertical-align:top">' + d.left[0] + '<br>' + esc(d.left[1]) + '</td><td width="50%" align="right" style="width:50%;font-weight:bold;text-align:right;vertical-align:top">' + d.right[0] + '<br>' + esc(d.right[1]) + '</td></tr></table>' +
+    (d.note ? '<p style="margin:0 0 6pt">' + esc(d.note) + '</p>' : '') +
+    '<table width="100%" style="width:100%;border-collapse:collapse;font-size:10pt">' + head + body + foot + '</table>' +
+    '<table style="width:100%;margin-top:28pt"><tr><td>Отпустил: ____________________</td><td style="text-align:right">Получил: ____________________</td></tr></table>';
+  const css = 'body{font-family:"Times New Roman",Times,serif;font-size:11pt;color:#000}';
+  if (forWord) return '﻿<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>' + esc(d.title) + '</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page Section1{size:595.3pt 841.9pt;margin:27pt 20pt 23pt 30pt}div.Section1{page:Section1}' + css + '</style></head><body><div class="Section1">' + inner + '</div></body></html>';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(d.title) + ' ' + esc(d.no) + '</title><style>@page{size:A4;margin:12mm 10mm}' + css + 'tr{page-break-inside:avoid}</style></head><body>' + inner + '</body></html>';
+}
+
+// Termoprinter XP-58 (lenta 58 mm, bosma kengligi ~48 mm)
+function htmlXP58(d) {
+  const line = '<div style="border-top:1px dashed #000;margin:3px 0"></div>';
+  const rows = d.rows.map(x => '<div style="margin:2px 0"><div>' + x.n + '. ' + esc(x.name) + '</div><div style="display:flex;justify-content:space-between"><span>' + q3(x.qty) + ' ' + esc(x.unit) + (d.withPrice ? ' × ' + q3(x.price) : '') + '</span>' + (d.withPrice ? '<b>' + q3(x.sum) + '</b>' : '') + '</div></div>').join('');
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(d.no) + '</title><style>@page{margin:0}body{margin:0}.r{width:48mm;margin:0 auto;padding:2mm 0 6mm;font:11px/1.35 "Courier New",monospace;color:#000}</style></head><body><div class="r">' +
+    '<div style="text-align:center;font-weight:bold;font-size:12px">' + d.title + '</div><div style="text-align:center">№ ' + esc(d.no) + '<br>' + esc(d.date) + '</div>' + line +
+    '<div>' + d.left[0] + ' ' + esc(d.left[1]) + '<br>' + d.right[0] + ' ' + esc(d.right[1]) + '</div>' + line + rows + line +
+    (d.withPrice ? '<div style="display:flex;justify-content:space-between;font-weight:bold;font-size:13px"><span>ИТОГО:</span><span>' + q3(d.total) + '</span></div>' : '') +
+    '<div>Позиций: ' + d.rows.length + ' · Кол-во: ' + q3(d.totalQty) + '</div>' + line + '<div style="text-align:center">Подпись: __________</div></div></body></html>';
+}
+
+// Brauzerning «Pechat» oynasi orqali chop etish (yashirin iframe)
+function printHtml(html) {
+  const f = document.createElement('iframe');
+  f.setAttribute('aria-hidden', 'true');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Chop etib bo\'lmadi: ' + e.message, 'bad'); } setTimeout(() => f.remove(), 60000); };
+  f.srcdoc = html;
+}
+function downloadBlob(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+const wordBlob = d => new Blob([htmlA4(d, true)], { type: 'application/msword' });
+
+// --- PDF: nakladnoy canvas'ga chiziladi va JPEG sahifalar PDF'ga joylanadi (tashqi kutubxonasiz) ---
+function drawPages(d) {
+  const S = 2, W = 595, H = 842, M = 34, pages = [];
+  const cols = d.withPrice ? [22, 50, 0, 34, 46, 70, 84] : [24, 56, 0, 44, 60];
+  const fixed = cols.reduce((a, b) => a + b, 0); cols[2] = W - 2 * M - fixed;
+  const heads = ['№', 'Код', 'Наименование товаров', 'Ед. изм.', 'Кол-во'].concat(d.withPrice ? ['Цена', d.sumHead] : []);
+  const right = i => i >= 4;
+  let cv, g, y;
+  const font = (sz, b) => { g.font = (b ? 'bold ' : '') + sz + 'px "Times New Roman", Times, serif'; };
+  const newPage = () => {
+    cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S; g = cv.getContext('2d');
+    g.scale(S, S); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineWidth = 0.7; g.textBaseline = 'top';
+    pages.push(cv); y = M;
+  };
+  const wrap = (t, w) => { const out = []; let cur = ''; String(t).split(/\s+/).forEach(wd => { const tr = cur ? cur + ' ' + wd : wd; if (g.measureText(tr).width > w && cur) { out.push(cur); cur = wd; } else cur = tr; }); out.push(cur); return out; };
+  const row = (cells, bold, lineH) => {
+    font(9.5, bold);
+    const lines = cells.map((c, i) => (i === 2 || bold) ? wrap(c, cols[i] - 6) : [String(c)]);
+    const h = Math.max(...lines.map(l => l.length)) * lineH + 5;
+    if (y + h > H - M) { newPage(); drawHead(); font(9.5, bold); }
+    let x = M;
+    cells.forEach((c, i) => {
+      g.strokeRect(x, y, cols[i], h);
+      lines[i].forEach((ln, k) => { const tx = right(i) ? x + cols[i] - 3 - g.measureText(ln).width : i === 0 ? x + (cols[i] - g.measureText(ln).width) / 2 : x + 3; g.fillText(ln, tx, y + 3 + k * lineH); });
+      x += cols[i];
+    });
+    y += h;
+  };
+  const drawHead = () => row(heads, true, 11);
+  newPage();
+  const center = (t, sz, b) => { font(sz, b); g.fillText(t, (W - g.measureText(t).width) / 2, y); y += sz + 4; };
+  center(d.title, 13, true); center('№ ' + d.no, 11, true); center('от ' + d.date + ' г.', 11, true);
+  y += 6; font(11, true);
+  g.fillText(d.left[0], M, y); g.fillText(d.right[0], W - M - g.measureText(d.right[0]).width, y); y += 14;
+  g.fillText(d.left[1], M, y); g.fillText(d.right[1], W - M - g.measureText(d.right[1]).width, y); y += 20;
+  if (d.note) { font(10); g.fillText(d.note, M, y); y += 16; }
+  drawHead();
+  d.rows.forEach(x => row([x.n, x.code, x.name, x.unit, q3(x.qty)].concat(d.withPrice ? [m2(x.price), m2(x.sum)] : []), false, 11));
+  // Itogo
+  font(9.5, true);
+  if (y + 18 > H - M) newPage();
+  const tw = cols.slice(0, 4).reduce((a, b) => a + b, 0);
+  g.strokeRect(M, y, tw, 16); g.fillText('Итого:', M + tw - 3 - g.measureText('Итого:').width, y + 3);
+  let x = M + tw; const tq = q3(d.totalQty); g.strokeRect(x, y, cols[4], 16); g.fillText(tq, x + cols[4] - 3 - g.measureText(tq).width, y + 3); x += cols[4];
+  if (d.withPrice) { g.strokeRect(x, y, cols[5], 16); x += cols[5]; const tt = m2(d.total); g.strokeRect(x, y, cols[6], 16); g.fillText(tt, x + cols[6] - 3 - g.measureText(tt).width, y + 3); }
+  y += 40; if (y + 14 > H - M) newPage();
+  font(10.5); g.fillText('Отпустил: ____________________', M, y); const pr = 'Получил: ____________________'; g.fillText(pr, W - M - g.measureText(pr).width, y);
+  return pages;
+}
+async function pagesToPdf(pages) {
+  const enc = new TextEncoder(), parts = [], offs = [];
+  let len = 0; const push = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const jpgs = await Promise.all(pages.map(cv => new Promise(r => cv.toBlob(b => b.arrayBuffer().then(a => r(new Uint8Array(a))), 'image/jpeg', 0.82))));
+  const n = pages.length, obj = id => { offs[id] = len; };
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1); push('1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n');
+  const kids = pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ');
+  obj(2); push('2 0 obj<</Type/Pages/Kids[' + kids + ']/Count ' + n + '>>endobj\n');
+  pages.forEach((cv, i) => {
+    const pid = 3 + i * 3, iid = pid + 1, cid = pid + 2, cs = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+    obj(pid); push(pid + ' 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</Im0 ' + iid + ' 0 R>>>>/Contents ' + cid + ' 0 R>>endobj\n');
+    obj(iid); push(iid + ' 0 obj<</Type/XObject/Subtype/Image/Width ' + cv.width + '/Height ' + cv.height + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + jpgs[i].length + '>>stream\n'); push(jpgs[i]); push('\nendstream endobj\n');
+    obj(cid); push(cid + ' 0 obj<</Length ' + cs.length + '>>stream\n' + cs + '\nendstream endobj\n');
+  });
+  const total = 3 + n * 3, xref = len;
+  let x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+  for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  push(x + 'trailer<</Size ' + total + '/Root 1 0 R>>\nstartxref\n' + xref + '\n%%EOF');
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function shareFile(file) {
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: file.name }); return true; }
+    catch (e) { if (e.name === 'AbortError') return true; }
+  }
+  downloadBlob(file, file.name); toast('Ulashib bo\'lmadi — fayl yuklab olindi', 'bad'); return false;
+}
+
+// Menyu: kompyuterda — A4 / XP-58 / Word; telefonda — PDF yoki Word bilan ulashish
+async function printMenu(kind, doc, lines) {
+  let d;
+  await busy($('#prt'), async () => { d = await docPrintData(kind, doc, lines); });
+  if (!d) return;
+  const info = '<div class="muted" style="margin-bottom:8px">№ ' + esc(d.no) + ' · ' + d.rows.length + ' qator' + (d.withPrice ? ' · ' + fmt(d.total, 2) + ' so\'m' : '') + '</div>';
+  if (isPhone()) {
+    const m = sheet('<h3>Qaysi ko\'rinishda yuboramiz?</h3>' + info +
+      '<div class="row"><button class="btn" data-a="pdf" disabled><span class="spin"></span></button><button class="btn sec" data-a="doc">Word<br><small style="font-weight:400">tahrirlash uchun</small></button></div>' +
+      '<button class="btn sec" data-a="x" style="margin-top:10px">Yopish</button>');
+    // Fayllar oldindan tayyorlanadi: tugma bosilganda «Ulashish» oynasi darhol ochilishi kerak
+    let pdfFile = null; const docFile = new File([wordBlob(d)], d.file + '.doc', { type: 'application/msword' });
+    pagesToPdf(drawPages(d)).then(b => { pdfFile = new File([b], d.file + '.pdf', { type: 'application/pdf' }); const bt = m.querySelector('[data-a="pdf"]'); bt.disabled = false; bt.innerHTML = 'PDF<br><small style="font-weight:400">Telegram\'da ochiladi</small>'; });
+    m.querySelector('[data-a="pdf"]').onclick = () => { if (pdfFile) shareFile(pdfFile); };
+    m.querySelector('[data-a="doc"]').onclick = () => shareFile(docFile);
+    m.querySelector('[data-a="x"]').onclick = () => m.remove();
+    return;
+  }
+  const m = sheet('<h3>Hujjatni chiqarish</h3>' + info +
+    '<div class="list"><div class="it" data-a="a4"><div class="main"><div class="t">🖨️ Printer (A4)</div><div class="s">Nakladnoy</div></div></div>' +
+    '<div class="it" data-a="xp"><div class="main"><div class="t">🧾 Termoprinter XP-58 (58 mm)</div><div class="s">Tor chek. «Pechat» oynasida XP-58 ni tanlang, maydonlar — «Yo\'q»</div></div></div>' +
+    '<div class="it" data-a="doc"><div class="main"><div class="t">📄 Word (.doc) saqlash</div><div class="s">Tahrirlash uchun yuklab olinadi</div></div></div>' +
+    '<div class="it" data-a="pdf"><div class="main"><div class="t">📕 PDF saqlash</div><div class="s">Yuborish yoki arxiv uchun</div></div></div></div>' +
+    '<button class="btn sec" data-a="x" style="margin-top:10px">Yopish</button>');
+  m.querySelectorAll('[data-a]').forEach(el => el.onclick = async () => {
+    const a = el.dataset.a;
+    if (a === 'x') return m.remove();
+    if (a === 'a4') printHtml(htmlA4(d));
+    if (a === 'xp') printHtml(htmlXP58(d));
+    if (a === 'doc') downloadBlob(wordBlob(d), d.file + '.doc');
+    if (a === 'pdf') downloadBlob(await pagesToPdf(drawPages(d)), d.file + '.pdf');
+    m.remove();
+  });
 }
 
 // ---------- Korobka kalkulyatori ----------
