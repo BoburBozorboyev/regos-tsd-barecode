@@ -21,7 +21,7 @@ main{padding:12px;max-width:720px;margin:0 auto;padding-bottom:90px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 12px;text-align:center;cursor:pointer;font-weight:600}
 .tile .ic{font-size:30px;display:block;margin-bottom:6px}
-.tile.wide{grid-column:1/-1;background:#eef5fc;border-color:#b9d3ec}.tile.wide.plain{background:var(--card);border-color:var(--line)}.tile.accent{background:#fff4e5;border:2px solid #c25e00}
+.tile.wide{grid-column:1/-1;background:#eef5fc;border-color:#b9d3ec}.tile.wide.plain{background:var(--card);border-color:var(--line)}.tile.blue{background:#eef5fc;border-color:#b9d3ec}.tile.dark{background:var(--pri);color:#fff;border-color:var(--pri)}.tile.dark .muted{color:#c5cfdb}.sect{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.5px;text-transform:uppercase;margin:12px 2px 6px}.sect:first-child{margin-top:0}.sect.gold{color:#9c7a12}.tile.accent{background:#fff4e5;border:2px solid #c25e00}
 label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
 input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
 input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
@@ -66,6 +66,7 @@ input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
 .prev{width:100%;aspect-ratio:1/1;border-radius:10px;background:#e8edf3;display:flex;align-items:center;justify-content:center;overflow:hidden}.prev img{width:100%;height:100%;object-fit:cover}
 kbd{font-family:ui-monospace,monospace;font-weight:700;background:#e8edf3;border:1px solid #c5cfdb;border-radius:6px;padding:2px 7px}
 .pct{flex:0 0 120px!important;display:flex;align-items:center;border:2px solid #9c7a12;border-radius:9px;background:#fff8e6;padding:0 8px}.pct label{margin:0;font-size:12px;font-weight:700;color:#6b5300}.pct input{border:0;background:transparent;text-align:right;font-weight:700;padding:8px 2px;min-width:0}.pct input:focus{outline:0}
+.fin-card{background:var(--pri);color:#fff;border-radius:14px;padding:14px;margin-bottom:10px}.fin-total{font-size:26px;font-weight:700;margin:2px 0 10px}.seg{display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px}.seg button{min-height:40px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:14px;color:var(--ink)}.seg button.on{background:var(--pri);color:#fff;font-weight:600}
 .docsum.ret{color:#7a3b00;background:#fff4e5}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}.chip.on{border:2px solid #c25e00;background:#fff4e5;color:#7a3b00;font-weight:600}
 .docsum{font-size:15px;font-weight:700;color:var(--pri);background:#eef2f7;border-radius:8px;padding:8px 10px;margin-bottom:4px}
 .hint{font-size:13px;color:var(--mute);background:#fff8e6;border:1px solid #f1dca6;border-radius:9px;padding:8px 10px;margin:8px 0}
@@ -90,8 +91,8 @@ const LS = {
 };
 let CFG = LS.get('cfg', { endpoint: '', proxy: '' });
 
-function baseUrl() {
-  let u = (CFG.endpoint || '').trim();
+function baseUrl(ep) {
+  let u = (ep != null ? ep : (CFG.endpoint || '')).trim();
   if (!u) return '';
   // Foydalanuvchi .../v1/Account/Get kabi to'liq manzilni qo'ygan bo'lsa ham, /v1/ gacha qirqamiz
   const m = u.match(/^(https?:\/\/[^\s]+?\/v1)(\/|$)/i);
@@ -105,9 +106,9 @@ function baseUrl() {
 
 // ---------- API ----------
 class ApiError extends Error { constructor(msg, code) { super(msg); this.code = code; } }
-async function api(method, body) {
-  const b = baseUrl();
-  if (!b) throw new ApiError('Avval sozlamalarda integratsiya manzilini kiriting');
+async function api(method, body, fin) {
+  const b = fin ? baseUrl(CFG.fin || '') : baseUrl();
+  if (!b) throw new ApiError(fin ? 'Moliya kaliti kiritilmagan (Sozlamalar)' : 'Avval sozlamalarda integratsiya manzilini kiriting');
   let res;
   try {
     res = await fetch(b + method, {
@@ -520,15 +521,20 @@ async function resolveItem(term, stockId, priceTypeId) {
 async function screenHome() {
   setTitle('MarketPro');
   if (!baseUrl()) { stack.length = 0; return go(screenSettings, false); }
-  $('#view').innerHTML = '<div class="tiles">' +
-    Object.entries(DOCS).map(([k, d]) => '<div class="tile' + (d.wide ? ' wide plain' : '') + (d.accent ? ' accent' : '') + '" data-k="' + k + '"><span class="ic">' + d.icon + '</span>' + d.title + (d.sub ? '<div class="muted" style="font-weight:400;font-size:12px">' + d.sub + '</div>' : '') + '</div>').join('') +
-    '<div class="tile wide" data-k="barcode"><span class="ic">🏷️</span>Shtrix kodlar<div class="muted" style="font-weight:400">Mahsulotga shtrix kod qo\'shish, yaratish, o\'chirish</div></div>' +
-    '<div class="tile wide" data-k="newitem" style="background:#fff"><span class="ic">➕</span>Yangi mahsulot<div class="muted" style="font-weight:400">Nomenklatura yaratish: nom, guruh, shtrix kod, narx</div></div>' +
-    '<div class="tile wide" data-k="lookup" style="background:#fff"><span class="ic">🔎</span>Mahsulot ma\'lumoti<div class="muted" style="font-weight:400">Narx va qoldiqni ko\'rish</div></div>' +
-    '</div>';
+  const tile = (k, ic, t, sub, cls) => '<div class="tile' + (cls ? ' ' + cls : '') + '" data-k="' + k + '"><span class="ic">' + ic + '</span>' + t + (sub ? '<div class="muted" style="font-weight:400;font-size:12px">' + sub + '</div>' : '') + '</div>';
+  const D = DOCS;
+  $('#view').innerHTML =
+    '<div class="sect">Mahsulotlar</div><div class="tiles">' +
+    tile('lookup', '🔎', 'Mahsulot ma\'lumoti', 'Narx, qoldiq, tahrirlash, rasm', 'wide plain') +
+    tile('newitem', '➕', 'Yangi mahsulot', '') + tile('barcode', '🏷️', 'Shtrix kodlar', '', 'blue') + '</div>' +
+    '<div class="sect">Ombor hujjatlari</div><div class="tiles">' +
+    tile('purchase', D.purchase.icon, D.purchase.title, 'Ta\'minotchidan') + tile('returns', D.returns.icon, D.returns.title, 'Ta\'minotchiga', 'accent') +
+    tile('wholesale', D.wholesale.icon, D.wholesale.title, 'Sotuv (optom)') + tile('movement', D.movement.icon, D.movement.title, 'Omborlararo') +
+    tile('inventory', D.inventory.icon, D.inventory.title, '', 'wide plain') + '</div>' +
+    (CFG.fin ? '<div class="sect gold">Moliya</div><div class="tiles">' + tile('fin', '💼', 'Moliya', 'Qarzlar, to\'lovlar, hisoblar', 'wide dark') + '</div>' : '');
   $('#view').querySelectorAll('.tile').forEach(t => t.onclick = () => {
     const k = t.dataset.k;
-    if (k === 'newitem') newItemSheet(); else if (k === 'barcode') go(screenBarcodes()); else if (k === 'lookup') go(screenLookup); else go(screenDocList(k));
+    if (k === 'fin') go(screenFin); else if (k === 'newitem') newItemSheet(); else if (k === 'barcode') go(screenBarcodes()); else if (k === 'lookup') go(screenLookup); else go(screenDocList(k));
   });
 }
 
@@ -542,8 +548,20 @@ async function screenSettings() {
     '<div class="muted">Faqat brauzer REGOS\'ga to\'g\'ridan-to\'g\'ri ulanolmasa (CORS xatosi) kerak bo\'ladi.</div>' +
     '<div class="row" style="margin-top:12px"><button class="btn sec" id="test">Ulanishni tekshirish</button><button class="btn" id="save">Saqlash</button></div>' +
     '<div id="res" class="muted" style="margin-top:8px"></div></div>' +
+    '<div class="card" style="border:2px solid #c9a227"><b>🔒 Moliya kaliti (faqat rahbar)</b><div class="muted" style="margin-top:4px">REGOS\'da moliya huquqlari bor alohida integratsiya manzili. Kiritilsa, bosh ekranda «Moliya» paydo bo\'ladi. Xodimlar telefoniga kiritmang.</div>' +
+    '<label>Moliya integratsiya manzili</label><input id="fk" placeholder="https://integration.regos.uz/gateway/out/…/v1/" value="' + esc(CFG.fin || '') + '">' +
+    '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="fsign" style="width:20px;height:20px"' + (CFG.finSign ? ' checked' : '') + '> Qarz belgisini teskari ko\'rsatish</label>' +
+    '<div class="muted" style="font-size:12px">Agar «Qarzlar»da ta\'minotchi «Bizga qarzdor» bo\'lib chiqsa — shu belgini qo\'ying.</div>' +
+    '<div class="row" style="margin-top:10px"><button class="btn sec" id="ftest">Tekshirish</button></div><div id="fres" class="muted" style="margin-top:8px"></div></div>' +
     '<div class="card muted">Telefon ekraniga qo\'shish: Android Chrome\'da ⋮ → «Ekranga qo\'shish»; iPhone Safari\'da Ulashish → «Uy ekraniga».</div>';
-  const read = () => ({ endpoint: $('#ep').value.trim(), proxy: $('#px').value.trim() });
+  const read = () => Object.assign({}, CFG, { endpoint: $('#ep').value.trim(), proxy: $('#px').value.trim(), fin: $('#fk').value.trim(), finSign: $('#fsign').checked });
+  $('#ftest').onclick = e => busy(e.currentTarget, async () => {
+    const old = CFG; CFG = read();
+    if (!CFG.fin) { $('#fres').textContent = 'Manzil kiritilmagan'; CFG = old; return; }
+    try { const j = await api('accountbalance/get', { limit: 50 }, true); $('#fres').innerHTML = '✅ Ulandi. Hisoblar: ' + esc((j.result || []).map(a => a.name).join(', ') || '—'); }
+    catch (err) { $('#fres').innerHTML = '❌ ' + esc(err.message); }
+    CFG = old;
+  });
   $('#test').onclick = e => busy(e.currentTarget, async () => {
     const old = CFG; CFG = read();
     try { const s = await api('stock/get', { limit: 50 }); $('#res').innerHTML = '✅ Ulandi. Omborlar: ' + esc((s.result || []).map(x => x.name).join(', ') || '—'); }
@@ -1552,6 +1570,203 @@ async function printMenu(kind, doc, lines) {
     if (a === 'doc') downloadBlob(wordBlob(d), d.file + '.doc');
     if (a === 'pdf') downloadBlob(await pagesToPdf(drawPages(d)), d.file + '.pdf');
     m.remove();
+  });
+}
+
+// =========================================================
+// MOLIYA (faqat «Moliya kaliti» kiritilgan qurilmada)
+// =========================================================
+const fapi = (m, b) => api(m, b, true);
+const FIN = {};
+async function finFirm() {
+  if (FIN.firm) return FIN.firm;
+  const saved = LS.get('fin_firm', null); if (saved) return (FIN.firm = saved);
+  let id = null;
+  try { const j = await fapi('firm/get', {}); id = j.result && j.result[0] && j.result[0].id; } catch (e) {}
+  if (!id) { try { const j = await fapi('stock/get', { limit: 50 }); const st = (j.result || []).find(x => x.firm && x.firm.id); id = st && st.firm.id; } catch (e) {} }
+  if (!id) throw new Error('Firma aniqlanmadi (firm_id). REGOS sozlamalarini tekshiring.');
+  LS.set('fin_firm', id); return (FIN.firm = id);
+}
+async function finAccounts() { const j = await fapi('accountbalance/get', { limit: 200 }); return j.result || []; }
+async function finTypes() {
+  if (FIN.types) return FIN.types;
+  const j = await fapi('paymenttype/get', { limit: 200 });
+  return (FIN.types = (j.result || []).filter(t => String(t.enabled) !== 'False' && t.account));
+}
+async function finCats() {
+  if (FIN.cats) return FIN.cats;
+  const j = await fapi('accountoperationcategory/get', { limit: 500 });
+  return (FIN.cats = (j.result || []).filter(c => !c.child_count));
+}
+// Ta'minotchi balansi: manfiy — biz qarzdormiz, musbat — u bizga qarzdor (sozlamada teskari qilish mumkin)
+async function partnerBal(id) {
+  const j = await fapi('partner/getcurrentbalance', { filters: [F('id', id)] });
+  const v = +j.result || 0; return CFG.finSign ? -v : v;
+}
+const sumFmt = v => fmt(v, 2) + ' so\'m';
+
+async function screenFin() {
+  setTitle('Moliya');
+  $('#view').innerHTML = '<div class="fin-card"><div class="muted" style="color:#c5cfdb">Hisoblardagi jami pul</div><div class="fin-total" id="ftot">…</div><div class="kv" id="facc" style="color:#fff"></div></div>' +
+    '<div class="tiles">' +
+    '<div class="tile" data-k="debts"><span class="ic">📒</span>Qarzlar<div class="muted" style="font-weight:400;font-size:12px">Kim kimga qarzdor</div></div>' +
+    '<div class="tile accent" data-k="pay"><span class="ic">💸</span>To\'lov qilish<div class="muted" style="font-weight:400;font-size:12px">Ta\'minotchiga</div></div>' +
+    '<div class="tile" data-k="in"><span class="ic">💰</span>Pul olish<div class="muted" style="font-weight:400;font-size:12px">Mijozdan</div></div>' +
+    '<div class="tile" data-k="move"><span class="ic">🔁</span>Hisobdan hisobga<div class="muted" style="font-weight:400;font-size:12px">Kassa → bank va h.k.</div></div></div>' +
+    '<div class="card"><b>Oxirgi to\'lovlar</b><div class="list" id="frec"><div class="empty">Yuklanmoqda…</div></div></div>';
+  const refresh = async () => {
+    try {
+      const acc = await finAccounts();
+      $('#ftot').textContent = sumFmt(acc.reduce((s, a) => s + (+a.balance || 0), 0));
+      $('#facc').innerHTML = acc.map(a => '<span style="color:#c5cfdb">' + esc(a.name) + '</span><b style="text-align:right">' + fmt(a.balance, 2) + '</b>').join('');
+    } catch (e) { $('#ftot').textContent = '—'; $('#facc').innerHTML = '<span>❌ ' + esc(e.message) + '</span>'; }
+    try {
+      const j = await fapi('docpayment/get', { limit: 10, offset: 0, filters: [F('deleted_mark', false)], sort_orders: [{ column: 'date', direction: 'DESC' }] });
+      const r = j.result || [];
+      $('#frec').innerHTML = r.length ? r.map(d => {
+        const out = d.category && d.category.positive === false;
+        return '<div class="it" style="cursor:default"><div class="main"><div class="t">' + esc((d.partner && d.partner.name) || '—') + '</div><div class="s">' + esc((d.category && d.category.name) || '') + ' · ' + esc((d.type && d.type.name) || '') + ' · ' + dstr(d.date) + (d.performed === false ? ' · <b>o\'tkazilmagan</b>' : '') + '</div></div><div class="r" style="color:' + (out ? 'var(--bad)' : 'var(--ok)') + '">' + (out ? '− ' : '+ ') + fmt(d.amount, 2) + '</div></div>';
+      }).join('') : '<div class="empty">To\'lovlar yo\'q</div>';
+    } catch (e) { $('#frec').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+  };
+  $('#view').querySelectorAll('.tile').forEach(t => t.onclick = async () => {
+    const k = t.dataset.k;
+    if (k === 'debts') return go(screenDebts);
+    if (k === 'pay' && await paySheet('out')) refresh();
+    if (k === 'in' && await paySheet('in')) refresh();
+    if (k === 'move' && await moveSheet()) refresh();
+  });
+  refresh();
+}
+
+// Qarzlar ro'yxati: har bir kontragent balansi (telefonda saqlanadi, «Yangilash» bilan qayta hisoblanadi)
+async function screenDebts() {
+  setTitle('Qarzlar');
+  let tab = 'we', data = LS.get('fin_debts', null), q = '';
+  $('#view').innerHTML = '<div class="seg"><button data-t="we" class="on">Biz qarzdormiz</button><button data-t="they">Bizga qarzdor</button></div>' +
+    '<div class="row" style="margin:8px 0"><input id="dq" placeholder="Nomi bo\'yicha…" autocomplete="off"><button class="btn sec sm" id="drf" style="flex:0 0 auto">↻ Yangilash</button></div>' +
+    '<div class="muted" id="dinfo"></div><div class="card list" id="dl"></div>';
+  const draw = () => {
+    if (!data) { $('#dl').innerHTML = '<div class="empty">«Yangilash»ni bosing</div>'; return; }
+    $('#dinfo').textContent = 'Hisoblangan: ' + new Date(data.ts).toLocaleString('ru-RU');
+    const rows = data.rows.map(r => Object.assign({}, r, { bal: CFG.finSign ? -r.raw : r.raw }))
+      .filter(r => (tab === 'we' ? r.bal < -0.009 : r.bal > 0.009) && (!q || r.name.toLowerCase().includes(q)))
+      .sort((a, b) => Math.abs(b.bal) - Math.abs(a.bal));
+    const tot = rows.reduce((s, r) => s + Math.abs(r.bal), 0);
+    $('#dl').innerHTML = '<div class="it" style="cursor:default"><div class="main"><b>' + (tab === 'we' ? 'Jami qarzimiz' : 'Jami bizga qarz') + '</b></div><div class="r" style="color:' + (tab === 'we' ? 'var(--bad)' : 'var(--ok)') + '">' + fmt(tot, 2) + '</div></div>' +
+      (rows.map((r, i) => '<div class="it" data-i="' + i + '"><div class="main"><div class="t">' + esc(r.name) + '</div><div class="s">' + esc(r.inn || '') + '</div></div><div class="r"><div style="color:' + (tab === 'we' ? 'var(--bad)' : 'var(--ok)') + '">' + fmt(Math.abs(r.bal), 2) + '</div><div class="s" style="color:#c25e00">' + (tab === 'we' ? 'To\'lash ›' : 'Pul olish ›') + '</div></div></div>').join('') || '<div class="empty">Qarz yo\'q</div>');
+    $('#dl').querySelectorAll('.it[data-i]').forEach(el => el.onclick = async () => {
+      const r = rows[+el.dataset.i];
+      if (await paySheet(tab === 'we' ? 'out' : 'in', { id: r.id, name: r.name })) recalcOne(r.id);
+    });
+  };
+  const recalcOne = async id => { try { const v = await partnerBal(id); const row = data.rows.find(x => x.id === id); if (row) row.raw = CFG.finSign ? -v : v; LS.set('fin_debts', data); draw(); } catch (e) {} };
+  const recalc = async btn => busy(btn, async () => {
+    const j = await api('partner/get', { filters: [F('deleted_mark', false)], limit: 1000 });
+    const ps = j.result || []; const rows = []; let done = 0;
+    const worker = async () => {
+      while (ps.length) {
+        const p = ps.shift();
+        try { const v = await partnerBal(p.id); if (Math.abs(v) > 0.009) rows.push({ id: p.id, name: p.name, inn: p.inn, raw: CFG.finSign ? -v : v }); } catch (e) {}
+        done++; $('#dinfo').textContent = '⏳ Hisoblanmoqda: ' + done + ' ta…';
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    data = { ts: Date.now(), rows }; LS.set('fin_debts', data); draw();
+  });
+  $('#view').querySelectorAll('.seg button').forEach(b => b.onclick = () => { tab = b.dataset.t; $('#view').querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+  $('#dq').oninput = () => { q = $('#dq').value.trim().toLowerCase(); draw(); };
+  $('#drf').onclick = e => recalc(e.currentTarget);
+  draw();
+  if (!data) recalc($('#drf'));
+}
+
+// To'lov (dir='out' — ta'minotchiga) yoki pul olish (dir='in' — mijozdan)
+function paySheet(dir, partner) {
+  return new Promise(async res => {
+    let types, cats, acc;
+    try { [types, cats, acc] = await Promise.all([finTypes(), finCats(), finAccounts()]); }
+    catch (e) { toast(e.message, 'bad'); return res(false); }
+    const out = dir === 'out';
+    const myCats = cats.filter(c => c.positive === !out);
+    const balOf = t => { const a = acc.find(x => t.account && x.id === t.account.id); return a ? fmt(a.balance, 2) : '—'; };
+    const L = LS.get('fin_last_' + dir, {});
+    const m = sheet('<h3>' + (out ? '💸 To\'lov qilish' : '💰 Pul olish') + '</h3>' +
+      '<label>' + (out ? 'Kimga' : 'Kimdan') + '</label><div class="row"><input id="fp_n" readonly placeholder="Tanlang…" value="' + esc(partner ? partner.name : '') + '"><button class="btn sec sm" id="fp_pick" style="flex:0 0 auto">Tanlash</button></div>' +
+      '<div id="fp_debt" class="muted" style="margin-top:4px"></div>' +
+      '<label>' + (out ? 'Qaysi hisobdan' : 'Qaysi hisobga') + '</label><select id="fp_t">' + types.map(t => '<option value="' + t.id + '"' + (String(t.id) === String(L.t) ? ' selected' : '') + '>' + esc(t.name) + ' — ' + esc(t.account.name || '') + ' (' + balOf(t) + ')</option>').join('') + '</select>' +
+      '<label>Summa</label><div class="row"><input id="fp_s" inputmode="decimal" style="font-size:20px;font-weight:700"><button class="btn sec sm" id="fp_full" style="flex:0 0 auto" disabled>To\'liq qarz</button></div>' +
+      '<label>Turkum</label><select id="fp_c">' + myCats.map(c => '<option value="' + c.id + '"' + (String(c.id) === String(L.c) ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>' +
+      '<label>Izoh (ixtiyoriy)</label><input id="fp_d" maxlength="300">' +
+      '<div class="row" style="margin-top:14px"><button class="btn sec" data-a="0">Bekor</button><button class="btn ok" data-a="1">' + (out ? 'To\'lovni o\'tkazish' : 'Qabul qilish') + '</button></div>');
+    const $m = s => m.querySelector(s);
+    let pid = partner ? partner.id : null, debt = 0;
+    const showDebt = async () => {
+      $m('#fp_debt').textContent = '…'; $m('#fp_full').disabled = true;
+      try {
+        const b = await partnerBal(pid); debt = out ? Math.max(0, -b) : Math.max(0, b);
+        $m('#fp_debt').innerHTML = b < -0.009 ? 'Qarzimiz: <b style="color:var(--bad)">' + sumFmt(-b) + '</b>' : b > 0.009 ? 'Bizga qarzdor: <b style="color:var(--ok)">' + sumFmt(b) + '</b>' : 'Qarz yo\'q';
+        $m('#fp_full').disabled = !(debt > 0);
+      } catch (e) { $m('#fp_debt').textContent = '❌ ' + e.message; }
+    };
+    if (pid) showDebt();
+    $m('#fp_pick').onclick = async () => { const p = await pickPartner(); if (p) { pid = p.id; $m('#fp_n').value = p.name; showDebt(); } };
+    $m('#fp_n').onclick = () => $m('#fp_pick').click();
+    $m('#fp_full').onclick = () => { $m('#fp_s').value = debt; };
+    $m('[data-a="0"]').onclick = () => { m.remove(); res(false); };
+    $m('[data-a="1"]').onclick = e => busy(e.currentTarget, async () => {
+      const amount = num($m('#fp_s').value);
+      if (!pid) throw new Error((out ? 'Kimga' : 'Kimdan') + ' — kontragentni tanlang');
+      if (!(amount > 0)) throw new Error('Summani kiriting');
+      if (!$m('#fp_c').value) throw new Error('Turkum topilmadi: REGOS\'da ' + (out ? 'chiqim' : 'kirim') + ' turkumini yarating');
+      const t = types.find(x => String(x.id) === $m('#fp_t').value);
+      if (!await confirmBox((out ? esc(t.account.name || t.name) + ' hisobidan «' + esc($m('#fp_n').value) + '»ga ' : '«' + esc($m('#fp_n').value) + '»dan ' + esc(t.account.name || t.name) + ' hisobiga ') + '<b>' + sumFmt(amount) + '</b> ' + (out ? 'to\'lansinmi?' : 'qabul qilinsinmi?'), 'Ha, o\'tkazish')) return;
+      const firm = await finFirm();
+      const add = await fapi('docpayment/add', { date: today(), type_id: +t.id, firm_id: firm, partner_id: pid, category_id: +$m('#fp_c').value, amount, description: $m('#fp_d').value.trim() || undefined });
+      const id = add.result.new_id;
+      LS.set('fin_last_' + dir, { t: $m('#fp_t').value, c: $m('#fp_c').value });
+      try { await fapi('docpayment/perform', { id }); }
+      catch (err) { m.remove(); toast('To\'lov yaratildi, lekin o\'tkazilmadi: ' + err.message + '. REGOS\'da tekshiring.', 'bad'); return res(true); }
+      m.remove(); beep(true); toast(out ? 'To\'lov o\'tkazildi' : 'Pul qabul qilindi', 'ok'); res(true);
+    });
+  });
+}
+
+// Hisobdan hisobga o'tkazma
+function moveSheet() {
+  return new Promise(async res => {
+    let acc;
+    try { acc = await finAccounts(); } catch (e) { toast(e.message, 'bad'); return res(false); }
+    if (acc.length < 2) { toast('Kamida 2 ta hisob kerak', 'bad'); return res(false); }
+    const L = LS.get('fin_move', {});
+    const o = sel => acc.map(a => '<option value="' + a.id + '"' + (String(a.id) === String(sel) ? ' selected' : '') + '>' + esc(a.name) + ' — ' + fmt(a.balance, 2) + '</option>').join('');
+    const m = sheet('<h3>🔁 Hisobdan hisobga</h3>' +
+      '<label>Qayerdan</label><select id="mv_f">' + o(L.f || acc[0].id) + '</select>' +
+      '<div style="text-align:center;margin:6px 0"><button class="btn sec sm" id="mv_sw" aria-label="Almashtirish">⇅</button></div>' +
+      '<label style="margin-top:0">Qayerga</label><select id="mv_t">' + o(L.t || acc[1].id) + '</select>' +
+      '<label>Summa</label><input id="mv_s" inputmode="decimal" style="font-size:20px;font-weight:700">' +
+      '<div id="mv_w" class="muted" style="margin-top:4px"></div>' +
+      '<label>Izoh (ixtiyoriy)</label><input id="mv_d" maxlength="300" placeholder="Masalan: inkassatsiya">' +
+      '<div class="row" style="margin-top:14px"><button class="btn sec" data-a="0">Bekor</button><button class="btn" data-a="1">O\'tkazish</button></div>');
+    const $m = s => m.querySelector(s);
+    const balOf = id => +((acc.find(a => String(a.id) === String(id)) || {}).balance || 0);
+    const warn = () => { const s = num($m('#mv_s').value), b = balOf($m('#mv_f').value); $m('#mv_w').innerHTML = s > b ? '⚠️ Hisobda yetarli pul yo\'q (qoldiq ' + fmt(b, 2) + ') — REGOS ruxsat bermasligi mumkin' : ''; };
+    $m('#mv_s').oninput = warn; $m('#mv_f').onchange = warn;
+    $m('#mv_sw').onclick = () => { const a = $m('#mv_f').value; $m('#mv_f').value = $m('#mv_t').value; $m('#mv_t').value = a; warn(); };
+    $m('[data-a="0"]').onclick = () => { m.remove(); res(false); };
+    $m('[data-a="1"]').onclick = e => busy(e.currentTarget, async () => {
+      const f = +$m('#mv_f').value, t = +$m('#mv_t').value, s = num($m('#mv_s').value);
+      if (f === t) throw new Error('Hisoblar har xil bo\'lishi kerak');
+      if (!(s > 0)) throw new Error('Summani kiriting');
+      const nm = id => esc((acc.find(a => a.id === id) || {}).name || '');
+      if (!await confirmBox(nm(f) + ' → ' + nm(t) + ': <b>' + sumFmt(s) + '</b> o\'tkazilsinmi?', 'Ha, o\'tkazish')) return;
+      const firm = await finFirm();
+      const add = await fapi('docaccountmovement/add', { date: today(), firm_id: firm, account_sender_id: f, account_receiver_id: t, amount_sended: s, amount_received: s, description: $m('#mv_d').value.trim() || undefined });
+      LS.set('fin_move', { f, t });
+      try { await fapi('docaccountmovement/perform', { id: add.result.new_id }); }
+      catch (err) { m.remove(); toast('O\'tkazma yaratildi, lekin o\'tkazilmadi: ' + err.message, 'bad'); return res(true); }
+      m.remove(); beep(true); toast('O\'tkazildi', 'ok'); res(true);
+    });
   });
 }
 
