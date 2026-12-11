@@ -1587,7 +1587,11 @@ async function finFirm() {
   if (!id) throw new Error('Firma aniqlanmadi (firm_id). REGOS sozlamalarini tekshiring.');
   LS.set('fin_firm', id); return (FIN.firm = id);
 }
-async function finAccounts() { const j = await fapi('accountbalance/get', { limit: 200 }); return j.result || []; }
+// Qoldiqlar firma bo'yicha hisoblanadi — firm_id filtrisiz REGOS 0 qaytaradi
+async function finAccounts() {
+  let f = []; try { f = [F('firm_id', await finFirm())]; } catch (e) {}
+  const j = await fapi('accountbalance/get', { limit: 200, filters: f }); return j.result || [];
+}
 async function finTypes() {
   if (FIN.types) return FIN.types;
   const j = await fapi('paymenttype/get', { limit: 200 });
@@ -1595,8 +1599,10 @@ async function finTypes() {
 }
 async function finCats() {
   if (FIN.cats) return FIN.cats;
-  const j = await fapi('accountoperationcategory/get', { limit: 500 });
-  return (FIN.cats = (j.result || []).filter(c => !c.child_count));
+  // REGOS «positive» filtrini talab qiladi: chiqim (false) va kirim (true) turkumlari alohida so'raladi
+  const [o, i] = await Promise.all([false, true].map(v => fapi('accountoperationcategory/get', { limit: 500, filters: [F('positive', v)] })));
+  const tag = (r, v) => (r.result || []).map(c => Object.assign({}, c, { positive: v }));
+  return (FIN.cats = tag(o, false).concat(tag(i, true)).filter(c => !c.child_count));
 }
 // Ta'minotchi balansi: manfiy — biz qarzdormiz, musbat — u bizga qarzdor (sozlamada teskari qilish mumkin)
 async function partnerBal(id) {
