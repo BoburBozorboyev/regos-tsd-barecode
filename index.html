@@ -110,7 +110,7 @@ input[type=checkbox]{min-height:0}
 header #hact{background:var(--pri3)}
 .fastrow{display:flex;align-items:center;gap:10px;margin:2px 2px 10px}.fastrow .tx{flex:1}.fastrow small{display:block;font-size:12px;color:var(--mute)}
 .tgl{width:52px;height:32px;border-radius:16px;border:0;background:#c5cdd8;position:relative;cursor:pointer;flex:0 0 52px}.tgl span{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}.tgl.on{background:var(--ok)}.tgl.on span{left:23px}
-.lastcard{display:flex;align-items:center;gap:8px;background:#fff8e1;border:1px solid #ecd58a;border-radius:14px;padding:12px;margin-bottom:10px}.lastcard .tx{flex:1;min-width:0}.lastcard small{display:block;font-size:11px;font-weight:700;color:#8a6d0b;letter-spacing:.5px}.lastcard .s{display:block;font-size:12px;color:var(--mute)}.lastcard .lq{font-size:24px;min-width:40px;text-align:center}
+.lastcard{display:flex;align-items:center;gap:8px;background:#fff8e1;border:1px solid #ecd58a;border-radius:14px;padding:12px;margin-bottom:10px}.lastcard .tx{flex:1;min-width:0}.lastcard small{display:block;font-size:11px;font-weight:700;color:#8a6d0b;letter-spacing:.5px}.lastcard .s{display:block;font-size:12px;color:var(--mute)}.lastcard .lq{font-size:24px;min-width:40px;text-align:center}.lastcard .tx{cursor:pointer}.lastcard .pen{display:inline-block;font-size:14px;color:#8a6d0b;margin-left:4px;opacity:.8}.lastcard .tx:active{opacity:.6}
 .stp{width:44px;height:44px;border-radius:12px;border:1px solid #d9dee6;background:#fff;font:inherit;font-size:22px;color:var(--ink);cursor:pointer;flex:0 0 auto}.stp.pri{background:var(--pri);color:#fff;border:0}.stp:disabled{opacity:.4}.stp.lg{width:56px;height:56px;border-radius:14px;font-size:26px}
 .stepper{display:flex;gap:10px;align-items:center}.stepper input{flex:1;min-width:0;height:56px;border-radius:14px;border:2px solid var(--pri2);text-align:center;font-size:28px;font-weight:700}
 .ls-head{display:flex;gap:12px;align-items:center;margin-bottom:12px}.ls-pic{width:56px;height:56px;flex:0 0 56px;border-radius:12px;background:#f0f2f5;display:flex;align-items:center;justify-content:center;overflow:hidden}.ls-pic img{width:100%;height:100%;object-fit:cover}.ls-name{font-size:17px}
@@ -811,9 +811,10 @@ function screenDoc(kind, doc) {
       if (priced) $('#st_s').textContent = fmt(lines.reduce((s, l) => s + unitPrice(l) * (+qtyOf(l) || 0), 0), 0);
       // Oxirgi skanerlangan qator — tez tuzatish uchun − / +
       const L = lastId != null && lines.find(l => l.id === lastId);
-      $('#lastcard').innerHTML = L ? '<div class="lastcard"><div class="tx"><small>OXIRGI SKANER</small><b>' + esc((L.item && L.item.name) || '') + '</b><span class="s">' + lineSub(L) + '</span></div>' +
+      $('#lastcard').innerHTML = L ? '<div class="lastcard"><div class="tx" role="button" title="Tahrirlash yoki o\'chirish"><small>OXIRGI SKANER</small><b>' + esc((L.item && L.item.name) || '') + ' <span class="pen">✎</span></b><span class="s">' + lineSub(L) + '</span></div>' +
         '<button class="stp" data-d="-1" aria-label="Kamaytirish"' + (+qtyOf(L) <= (kind === 'inventory' ? 0 : 1) ? ' disabled' : '') + '>−</button><b class="lq">' + fmt(qtyOf(L)) + '</b><button class="stp pri" data-d="1" aria-label="Ko\'paytirish">+</button></div>' : '';
       $('#lastcard').querySelectorAll('.stp').forEach(b => b.onclick = () => locked && adjust(L, +b.dataset.d));
+      if (L) $('#lastcard .tx').onclick = () => { if (locked) editLine(L); };
       const rest = lines.filter(l => !L || l !== L);
       $('#lines').innerHTML = rest.length ? rest.map(l => {
         const it = l.item || {};
