@@ -70,10 +70,43 @@ kbd{font-family:ui-monospace,monospace;font-weight:700;background:#e8edf3;border
 .docsum.ret{color:#7a3b00;background:#fff4e5}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}.chip.on{border:2px solid #c25e00;background:#fff4e5;color:#7a3b00;font-weight:600}
 .docsum{font-size:15px;font-weight:700;color:var(--pri);background:#eef2f7;border-radius:8px;padding:8px 10px;margin-bottom:4px}
 .hint{font-size:13px;color:var(--mute);background:#fff8e6;border:1px solid #f1dca6;border-radius:9px;padding:8px 10px;margin:8px 0}
+/* ===== MarketPro dizayn tizimi v2 ===== */
+:root{--bg:#f4f5f7;--ink:#121a26;--mute:#5d6b80;--line:#e3e7ed;--gold:#c9a227;--pri3:#1f3557}
+header{min-height:56px;padding:6px 8px}
+header button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;padding:0}
+header #gear{background:var(--pri3)}
+.card{border:0;border-radius:16px;box-shadow:0 1px 2px rgba(20,36,58,.08);padding:14px}
+.btn{min-height:48px;border-radius:12px;font-weight:600}
+.btn.sm{min-height:40px;border-radius:10px}
+.btn.sec{border-color:#d9dee6}
+input,select,textarea{min-height:46px;border-radius:12px;border-color:#d9dee6;padding:10px 12px}
+input[type=checkbox]{min-height:0}
+.sheet{border-radius:20px 20px 0 0;padding:10px 16px 18px}
+.sheet::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#d9dee6;margin:0 auto 10px}
+.modal{background:rgba(18,26,38,.5)}
+.scanbar{padding:10px 12px 14px;border-top-color:var(--line)}
+.scanbar input{min-height:50px;border:2px solid var(--pri2);background:var(--bg)}
+.cam{flex:0 0 50px!important;height:50px;border-radius:12px;border:0;background:var(--gold);color:var(--pri);display:flex;align-items:center;justify-content:center}
+.list .it{padding:11px 2px;border-bottom-color:#eceff3}
+.sect{margin:16px 2px 8px;letter-spacing:.6px}
+.tile{border:0;border-radius:16px;box-shadow:0 1px 2px rgba(20,36,58,.08);padding:14px;text-align:left;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.tile .ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;margin:0;background:#f0f2f5}
+.tile.wide{background:var(--card)}
+.tile.row1{flex-direction:row;align-items:center;grid-column:1/-1}.tile.row1 .tx{flex:1}.tile.row1::after{content:"\203A";font-size:22px;color:var(--mute)}
+.tile.mini{align-items:center;text-align:center;padding:12px 6px;gap:6px;font-size:12px}.tile.mini .ic{background:transparent;width:auto;height:auto}
+.tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile.dark{background:var(--pri);color:#fff}.tile.dark .ic{background:var(--gold)}.tile.dark::after{color:var(--gold)}
+.tile.accent{border:0;background:#fff}
+.hero{background:var(--pri);color:#fff;margin:-12px -12px 4px;padding:6px 16px 18px;display:flex;flex-direction:column;gap:14px}
+.hero .brand{display:flex;align-items:center;gap:10px}.hero .brand small{display:block;font-size:12px;color:#aebbd0;font-weight:400}
+.hero .srch{display:flex;gap:8px}.hero .srch input{min-height:50px;border:0;font-size:15px}
+.resume{display:flex;align-items:center;gap:12px;background:#fff8e1;border:1px solid #ecd58a;border-radius:14px;padding:12px 14px;cursor:pointer;margin-top:12px}
+.resume .tx{flex:1;min-width:0}.resume .tx small{display:block;font-size:12px;color:var(--mute)}
+@media (min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}.tile.row1{grid-column:auto/span 4}}
 </style>
 </head>
 <body>
-<header><button id="back" aria-label="Orqaga" style="visibility:hidden">←</button><h1 id="title">MarketPro</h1><button id="gear" aria-label="Sozlamalar">⚙</button></header>
+<header><button id="back" aria-label="Orqaga" style="visibility:hidden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="title">MarketPro</h1><button id="gear" aria-label="Sozlamalar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
 <main id="view"></main>
 <div id="toast"></div>
 
@@ -352,7 +385,7 @@ function setScan(handler, placeholder) {
   if (!handler) { if (bar) bar.remove(); return; }
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'scanbar'; bar.className = 'scanbar';
-    bar.innerHTML = '<div class="row"><input id="scanin" inputmode="text" autocomplete="off" enterkeyhint="search"><button class="cam" id="camb" aria-label="Kamera">📷</button></div>';
+    bar.innerHTML = '<div class="row"><input id="scanin" inputmode="text" autocomplete="off" enterkeyhint="search"><button class="cam" id="camb" aria-label="Kamera">' + ICO(IC.scan, '#14243a', 24) + '</button></div>';
     document.body.appendChild(bar);
     $('#scanin').addEventListener('keydown', e => {
       if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); e.target.value = ''; if (v && scanHandler) scanHandler(v); }
@@ -518,20 +551,47 @@ async function resolveItem(term, stockId, priceTypeId) {
 // =========================================================
 
 // ---------- Bosh ekran ----------
+// Chiziqli belgilar (emoji o'rniga): har qanday telefonda bir xil ko'rinadi
+const ICO = (d, c, sz) => '<svg width="' + (sz || 22) + '" height="' + (sz || 22) + '" viewBox="0 0 24 24" fill="none" stroke="' + (c || 'currentColor') + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const IC = {
+  purchase: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  returns: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  wholesale: '<path d="M12 21V9M7 14l5-5 5 5"/><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/>',
+  movement: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+  inventory: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  barcode: '<path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M21 6v12"/>',
+  scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/>',
+  wallet: '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 12h2M2 10h20"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+};
+const TONE = { purchase: ['#e6f2ea', '#1e7d4f'], returns: ['#fdeedd', '#c25e00'], wholesale: ['#e7eef8', '#2f5180'], movement: ['#eeeaf8', '#5b46a8'], inventory: ['#f0f2f5', '#14243a'] };
+const LOGO = '<svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#1f3557"/><polygon points="48,20 76,33 48,46 20,33" fill="#e8edf3"/><polygon points="20,33 48,46 48,80 20,67" fill="#c5cfdb"/><polygon points="48,46 76,33 76,67 48,80" fill="#9aa9bc"/><path d="M26 57l7 7 10-14" fill="none" stroke="#14243a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="82" cy="18" r="6" fill="#c9a227"/></svg>';
+
 async function screenHome() {
-  setTitle('MarketPro');
+  $('#title').textContent = ''; document.title = 'MarketPro'; // bosh ekranda nom pastdagi blokda
   if (!baseUrl()) { stack.length = 0; return go(screenSettings, false); }
-  const tile = (k, ic, t, sub, cls) => '<div class="tile' + (cls ? ' ' + cls : '') + '" data-k="' + k + '"><span class="ic">' + ic + '</span>' + t + (sub ? '<div class="muted" style="font-weight:400;font-size:12px">' + sub + '</div>' : '') + '</div>';
   const D = DOCS;
+  const docTile = (k, sub, cls) => '<div class="tile' + (cls ? ' ' + cls : '') + '" data-k="' + k + '"><span class="ic" style="background:' + TONE[k][0] + '">' + ICO(IC[k], TONE[k][1]) + '</span><span class="tx"><b>' + D[k].title + '</b>' + (sub ? '<br><span class="muted" style="font-size:12px">' + sub + '</span>' : '') + '</span></div>';
+  const mini = (k, ic, t) => '<div class="tile mini" data-k="' + k + '"><span class="ic">' + ICO(IC[ic], '#14243a') + '</span><b>' + t + '</b></div>';
+  const stockName = ((REF.stock || LS.get('ref_stock', []) || [])[0] || {}).name || '';
+  const last = LS.get('lastdoc', null);
+  const fc = LS.get('fin_home', null);
   $('#view').innerHTML =
-    '<div class="sect">Mahsulotlar</div><div class="tiles">' +
-    tile('lookup', '🔎', 'Mahsulot ma\'lumoti', 'Narx, qoldiq, tahrirlash, rasm', 'wide plain') +
-    tile('newitem', '➕', 'Yangi mahsulot', '') + tile('barcode', '🏷️', 'Shtrix kodlar', '', 'blue') + '</div>' +
+    '<div class="hero"><div class="brand">' + LOGO + '<div><b style="font-size:17px">MarketPro</b><small>' + esc(stockName) + '</small></div></div>' +
+    '<div class="srch"><input id="hq" placeholder="Mahsulot: nom, kod yoki shtrix…" autocomplete="off" enterkeyhint="search"><button class="cam" id="hcam" aria-label="Skanerlash">' + ICO(IC.scan, '#14243a', 24) + '</button></div></div>' +
+    (last && DOCS[last.kind] ? '<div class="resume" id="resume">' + ICO(IC.clock, '#8a6d0b') + '<div class="tx"><b>Davom ettirish: ' + esc(DOCS[last.kind].title + ' ' + (last.doc.code || '№' + last.doc.id)) + '</b><small>' + esc(DOCS[last.kind].who(last.doc) || '') + '</small></div><span style="font-size:22px;color:#8a6d0b">›</span></div>' : '') +
     '<div class="sect">Ombor hujjatlari</div><div class="tiles">' +
-    tile('purchase', D.purchase.icon, D.purchase.title, 'Ta\'minotchidan') + tile('returns', D.returns.icon, D.returns.title, 'Ta\'minotchiga', 'accent') +
-    tile('wholesale', D.wholesale.icon, D.wholesale.title, 'Sotuv (optom)') + tile('movement', D.movement.icon, D.movement.title, 'Omborlararo') +
-    tile('inventory', D.inventory.icon, D.inventory.title, '', 'wide plain') + '</div>' +
-    (CFG.fin ? '<div class="sect gold">Moliya</div><div class="tiles">' + tile('fin', '💼', 'Moliya', 'Qarzlar, to\'lovlar, hisoblar', 'wide dark') + '</div>' : '');
+    docTile('purchase', 'Ta\'minotchidan') + docTile('returns', 'Ta\'minotchiga') + docTile('wholesale', 'Sotuv (optom)') + docTile('movement', 'Omborlararo') + docTile('inventory', '', 'row1') + '</div>' +
+    '<div class="sect">Mahsulotlar</div><div class="tiles three">' + mini('lookup', 'search', 'Ma\'lumot') + mini('newitem', 'plus', 'Yangi mahsulot') + mini('barcode', 'barcode', 'Shtrix kodlar') + '</div>' +
+    (CFG.fin ? '<div class="tiles" style="margin-top:14px"><div class="tile dark row1" data-k="fin"><span class="ic">' + ICO(IC.wallet, '#14243a') + '</span><span class="tx"><b>Moliya</b><br><span style="font-size:12px;color:#aebbd0">' + (fc ? 'Hisoblarda: ' + fmt(fc.total, 0) + ' so\'m' : 'Qarzlar, to\'lovlar, hisoblar') + '</span></span></div></div>' : '');
+  // Bosh ekrandagi qidiruv: natija «Mahsulot ma'lumoti» ekranida ochiladi
+  if (!stockName) ref('stock').then(l => { const el = document.querySelector('.hero .brand small'); if (el && l[0]) el.textContent = l[0].name; }).catch(() => {});
+  const lookupWith = async term => { await go(screenLookup); if (term && scanHandler) scanHandler(term); };
+  $('#hq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (v) lookupWith(v); } });
+  $('#hcam').onclick = async () => { const v = await cameraScan(); if (v) lookupWith(v); };
+  if ($('#resume')) $('#resume').onclick = async () => { await go(screenDocList(last.kind)); go(screenDoc(last.kind, last.doc)); };
   $('#view').querySelectorAll('.tile').forEach(t => t.onclick = () => {
     const k = t.dataset.k;
     if (k === 'fin') go(screenFin); else if (k === 'newitem') newItemSheet(); else if (k === 'barcode') go(screenBarcodes()); else if (k === 'lookup') go(screenLookup); else go(screenDocList(k));
@@ -671,6 +731,7 @@ function screenDoc(kind, doc) {
   const T = DOCS[kind];
   return async function (ctx) {
     setTitle(T.title + ' ' + (doc.code || '№' + doc.id));
+    { const keep = ['id', 'code', 'date', 'open_date', 'partner', 'stock', 'stock_sender', 'stock_receiver', 'price_type', 'description']; const d0 = {}; keep.forEach(k => { if (doc[k] != null) d0[k] = doc[k]; }); LS.set('lastdoc', { kind, doc: d0 }); }
     let locked = false, lines = [];
     const stockId = T.stockOf(doc);
     const ptId = doc.price_type && doc.price_type.id;
@@ -854,6 +915,7 @@ function screenDoc(kind, doc) {
         await api(T.doc + '/' + T.finish, { id: doc.id });
         api(T.doc + '/unlock', { ids: [doc.id] }).catch(() => {});
         locked = false; toast(kind === 'inventory' ? 'Inventarizatsiya yopildi' : 'Hujjat o\'tkazildi', 'ok'); beep(true);
+        try { localStorage.removeItem('tsd_lastdoc'); } catch (e) {}
         ctx.leave = null; await back();
       });
     };
@@ -946,7 +1008,7 @@ function screenBarcodes(preItem) {
         '<div class="card"><b>Mavjud shtrix kodlar</b><div class="list" id="bcl"><div class="empty">Yuklanmoqda…</div></div></div>' +
         '<div class="card"><b>2. Yangi shtrix kod qo\'shish</b>' +
         '<label>Shtrix kod turi</label><select id="bt">' + opts(types, defType()) + '</select>' +
-        '<label>Shtrix kod qiymati</label><div class="row"><input id="bv" inputmode="numeric" autocomplete="off" placeholder="Skanerlang yoki yozing"><button class="cam" id="bcam" aria-label="Kamera">📷</button></div>' +
+        '<label>Shtrix kod qiymati</label><div class="row"><input id="bv" inputmode="numeric" autocomplete="off" placeholder="Skanerlang yoki yozing"><button class="cam" id="bcam" aria-label="Kamera">' + ICO(IC.scan, '#14243a', 24) + '</button></div>' +
         '<div id="bvinfo" class="muted" style="min-height:18px;margin-top:4px"></div>' +
         '<div class="row" style="margin-top:8px"><button class="btn sec" id="gen">EAN-13 yaratish</button><button class="btn" id="add">Qo\'shish</button></div></div>';
       $('#chg').onclick = () => { selected = null; render(); };
@@ -1163,7 +1225,7 @@ function newItemSheet(prefill) {
       '<label>Guruh</label><select id="ni_grp">' + opts(gp, N.group) + '</select>' +
       '<label>O\'lchov birligi</label><select id="ni_unit">' + opts(units, defUnit) + '</select>' +
       '<label>QQS</label><input value="QQSsiz (avtomatik)" readonly style="background:#f3f5f8">' +
-      '<label>Shtrix kod</label><div class="row"><input id="ni_bc" inputmode="numeric" autocomplete="off" placeholder="Skanerlang yoki yozing" value="' + esc(pre) + '"><button type="button" class="cam" id="ni_cam" aria-label="Kamera">📷</button></div>' +
+      '<label>Shtrix kod</label><div class="row"><input id="ni_bc" inputmode="numeric" autocomplete="off" placeholder="Skanerlang yoki yozing" value="' + esc(pre) + '"><button type="button" class="cam" id="ni_cam" aria-label="Kamera">' + ICO(IC.scan, '#14243a', 24) + '</button></div>' +
       '<div class="row" style="margin-top:6px"><button type="button" class="btn sec sm" id="ni_gen" style="flex:0 0 auto">EAN-13 yaratish</button><span id="ni_bcinfo" class="muted"></span></div>' +
       '<label>Sotish narxi (ixtiyoriy)</label><div class="row"><input id="ni_price" inputmode="decimal" placeholder="Bo\'sh qoldirsa — narxsiz"><select id="ni_pt" style="flex:0 0 42%">' + opts(pts, N.pt) + '</select></div>' +
       '<div class="row" style="margin-top:14px"><button class="btn sec" data-a="0">Bekor</button><button class="btn" data-a="1">Yaratish</button></div>');
@@ -1623,7 +1685,8 @@ async function screenFin() {
   const refresh = async () => {
     try {
       const acc = await finAccounts();
-      $('#ftot').textContent = sumFmt(acc.reduce((s, a) => s + (+a.balance || 0), 0));
+      const tot = acc.reduce((s, a) => s + (+a.balance || 0), 0);
+      $('#ftot').textContent = sumFmt(tot); LS.set('fin_home', { total: tot, ts: Date.now() });
       $('#facc').innerHTML = acc.map(a => '<span style="color:#c5cfdb">' + esc(a.name) + '</span><b style="text-align:right">' + fmt(a.balance, 2) + '</b>').join('');
     } catch (e) { $('#ftot').textContent = '—'; $('#facc').innerHTML = '<span>❌ ' + esc(e.message) + '</span>'; }
     try {
