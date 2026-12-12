@@ -102,11 +102,30 @@ input[type=checkbox]{min-height:0}
 .hero .srch{display:flex;gap:8px}.hero .srch input{min-height:50px;border:0;font-size:15px}
 .resume{display:flex;align-items:center;gap:12px;background:#fff8e1;border:1px solid #ecd58a;border-radius:14px;padding:12px 14px;cursor:pointer;margin-top:12px}
 .resume .tx{flex:1;min-width:0}.resume .tx small{display:block;font-size:12px;color:var(--mute)}
+.dochead{background:var(--pri);color:#fff;margin:-12px -12px 10px;padding:0 16px 14px}
+.dh-sub{font-size:12px;color:#aebbd0;margin-bottom:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.stats>div{background:var(--pri3);border-radius:12px;padding:8px 10px;min-width:0}.stats small{display:block;font-size:11px;color:#aebbd0}.stats b{font-size:18px;white-space:nowrap}
+.dh-st{font-size:12px;color:#aebbd0;margin-top:8px}
+header #hact{background:var(--pri3)}
+.fastrow{display:flex;align-items:center;gap:10px;margin:2px 2px 10px}.fastrow .tx{flex:1}.fastrow small{display:block;font-size:12px;color:var(--mute)}
+.tgl{width:52px;height:32px;border-radius:16px;border:0;background:#c5cdd8;position:relative;cursor:pointer;flex:0 0 52px}.tgl span{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}.tgl.on{background:var(--ok)}.tgl.on span{left:23px}
+.lastcard{display:flex;align-items:center;gap:8px;background:#fff8e1;border:1px solid #ecd58a;border-radius:14px;padding:12px;margin-bottom:10px}.lastcard .tx{flex:1;min-width:0}.lastcard small{display:block;font-size:11px;font-weight:700;color:#8a6d0b;letter-spacing:.5px}.lastcard .s{display:block;font-size:12px;color:var(--mute)}.lastcard .lq{font-size:24px;min-width:40px;text-align:center}
+.stp{width:44px;height:44px;border-radius:12px;border:1px solid #d9dee6;background:#fff;font:inherit;font-size:22px;color:var(--ink);cursor:pointer;flex:0 0 auto}.stp.pri{background:var(--pri);color:#fff;border:0}.stp:disabled{opacity:.4}.stp.lg{width:56px;height:56px;border-radius:14px;font-size:26px}
+.stepper{display:flex;gap:10px;align-items:center}.stepper input{flex:1;min-width:0;height:56px;border-radius:14px;border:2px solid var(--pri2);text-align:center;font-size:28px;font-weight:700}
+.ls-head{display:flex;gap:12px;align-items:center;margin-bottom:12px}.ls-pic{width:56px;height:56px;flex:0 0 56px;border-radius:12px;background:#f0f2f5;display:flex;align-items:center;justify-content:center;overflow:hidden}.ls-pic img{width:100%;height:100%;object-fit:cover}.ls-name{font-size:17px}
+.ls-lbl{font-size:13px;font-weight:600;color:var(--mute);margin:4px 0 8px}
+.chip.gold{border-color:var(--gold);background:#fff8e1;color:#6b5300;font-weight:600}.chips .chip{font-weight:600}
+.fields{display:grid;gap:8px;margin-top:12px}.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--mute);margin:0}.fld input{height:48px;font-size:16px;font-weight:600;min-width:0}.fld.gold{color:#6b5300}.fld.gold input{border:2px solid var(--gold);background:#fff8e1;font-weight:700}
+.jami{display:flex;justify-content:space-between;font-size:14px;background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:10px}.jami span{color:var(--mute)}
+.ls-btns{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px}.ls-btns .btn{min-height:52px;border-radius:14px}
+.barfin{margin-top:8px;max-width:720px;display:flex;margin-left:auto;margin-right:auto}
+body.withfin main{padding-bottom:160px}
 @media (min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}.tile.row1{grid-column:auto/span 4}}
 </style>
 </head>
 <body>
-<header><button id="back" aria-label="Orqaga" style="visibility:hidden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="title">MarketPro</h1><button id="gear" aria-label="Sozlamalar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
+<header><button id="back" aria-label="Orqaga" style="visibility:hidden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="title">MarketPro</h1><button id="hact" style="display:none" aria-label=""></button><button id="gear" aria-label="Sozlamalar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
 <main id="view"></main>
 <div id="toast"></div>
 
@@ -369,6 +388,8 @@ async function go(screen, push) {
   if (push !== false && current) stack.push(current.make);
   current = { make: screen };
   setScan(null);
+  { const ha = $('#hact'); ha.style.display = 'none'; ha.onclick = null; ha.innerHTML = ''; }
+  document.body.classList.remove('withfin');
   $('#back').style.visibility = stack.length ? 'visible' : 'hidden';
   await screen(current);
 }
@@ -732,23 +753,40 @@ function screenDoc(kind, doc) {
   return async function (ctx) {
     setTitle(T.title + ' ' + (doc.code || '№' + doc.id));
     { const keep = ['id', 'code', 'date', 'open_date', 'partner', 'stock', 'stock_sender', 'stock_receiver', 'price_type', 'description']; const d0 = {}; keep.forEach(k => { if (doc[k] != null) d0[k] = doc[k]; }); LS.set('lastdoc', { kind, doc: d0 }); }
-    let locked = false, lines = [];
+    let locked = false, lines = [], lastId = null;
     const stockId = T.stockOf(doc);
     const ptId = doc.price_type && doc.price_type.id;
     // Chiqishda hujjatni bo'shatamiz, lekin javobni kutmaymiz — ekran darhol almashadi
     ctx.leave = () => { if (locked) { locked = false; api(T.doc + '/unlock', { ids: [doc.id] }).catch(() => {}); } };
 
+    const priced = kind === 'purchase' || kind === 'returns' || kind === 'wholesale';
+    const unitPrice = l => kind === 'wholesale' ? +l.price || 0 : +l.cost || 0;
+    const qtyOf = l => kind === 'inventory' ? l.actual_quantity : l.quantity;
+    let fast = !!LS.get('fast_' + kind, false);
+    const sub = [T.who(doc), T.where(doc)].filter(Boolean).join(' · ');
+
     $('#view').innerHTML =
-      '<div class="card"><div class="kv"><b>Hujjat:</b><span>' + esc(doc.code || doc.id) + ' · ' + dstr(doc.date || doc.open_date) + '</span><b>' + (kind === 'movement' ? 'Yo\'nalish' : kind === 'inventory' ? 'Ombor' : kind === 'returns' ? 'Ta\'minotchi' : 'Kontragent') + ':</b><span>' + esc(T.who(doc)) + '</span>' + (T.where(doc) ? '<b>Ombor:</b><span>' + esc(T.where(doc)) + '</span>' : '') + (kind === 'returns' && doc.description ? '<b>Izoh:</b><span>' + esc(doc.description) + '</span>' : '') + '</div><div id="lockst" class="muted" style="margin-top:6px"></div></div>' +
-      (kind !== 'inventory' ? '<button class="btn sec" id="prt" style="margin-bottom:10px">🖨️ ' + (isPhone() ? 'Ulashish (Telegram)' : 'Chop etish / Saqlash') + '</button>' : '') +
-      '<div class="card"><div class="row" style="margin-bottom:4px"><b style="flex:1">Mahsulotlar</b><span class="muted" id="tot"></span></div><div id="docsum" class="docsum" style="display:none"></div><div class="list" id="lines"><div class="empty">Yuklanmoqda…</div></div></div>' +
+      '<div class="dochead"><div class="dh-sub">' + esc(sub) + '</div>' +
+      (kind === 'returns' && doc.description ? '<div class="dh-sub">' + esc(doc.description) + '</div>' : '') +
+      '<div class="stats"><div><small>Qator</small><b id="st_n">0</b></div><div><small>' + (kind === 'inventory' ? 'Sanaldi' : 'Dona') + '</small><b id="st_q">0</b></div>' +
+      (priced ? '<div><small>Summa</small><b id="st_s">0</b></div>' : '') + '</div><div id="lockst" class="dh-st"></div></div>' +
+      '<div class="fastrow"><div class="tx"><b>Tez rejim</b><small>Har skanerda +1, oyna ochilmaydi</small></div><button class="tgl' + (fast ? ' on' : '') + '" id="fast" role="switch" aria-checked="' + fast + '" aria-label="Tez rejim"><span></span></button></div>' +
+      '<div id="lastcard"></div>' +
+      '<div class="card" style="padding:0 14px"><div class="list" id="lines"><div class="empty">Yuklanmoqda…</div></div></div>' +
       '<button class="btn ok" id="fin">' + T.finishText + '</button>';
 
+    // Sarlavhadagi chop etish tugmasi
+    if (kind !== 'inventory') {
+      const ha = $('#hact'); ha.style.display = 'flex'; ha.setAttribute('aria-label', isPhone() ? 'Ulashish' : 'Chop etish');
+      ha.innerHTML = ICO('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>', '#fff', 20);
+      ha.onclick = () => { if (!lines.length) return toast('Hujjatda mahsulot yo\'q', 'bad'); printMenu(kind, doc, lines); };
+    }
+
     let catInfo = '', lockInfo = '';
-    const status = () => { const el = $('#lockst'); if (el) el.innerHTML = lockInfo + (catInfo ? '<br>' + catInfo : ''); };
+    const status = () => { const el = $('#lockst'); if (el) el.innerHTML = lockInfo + (catInfo ? ' · ' + catInfo : ''); };
     // Katalogni orqa fonda tayyorlaymiz (birinchi marta biroz vaqt oladi, keyin telefonda saqlanadi)
     CAT.ensure(stockId, ptId, (n, c) => {
-      catInfo = c ? '⚡ Katalog tayyor: ' + c.list.length + ' ta mahsulot' : '⏳ Katalog yuklanmoqda: ' + n + ' ta…';
+      catInfo = c ? '⚡ Katalog: ' + c.list.length : '⏳ Katalog: ' + n + '…';
       status();
     });
 
@@ -760,44 +798,75 @@ function screenDoc(kind, doc) {
       }
       lines = all; draw();
     };
-    const qtyOf = l => kind === 'inventory' ? l.actual_quantity : l.quantity;
+    const lineSub = l => {
+      const it = l.item || {};
+      if (kind === 'inventory') return 'Kod ' + esc(it.code || l.item_id) + ' · hisobda ' + fmt(l.registered_quantity);
+      if (!priced) return 'Kod ' + esc(it.code || l.item_id);
+      const p = unitPrice(l);
+      return fmt(p, 2) + ' × ' + fmt(qtyOf(l)) + ' = <b style="color:var(--ink)">' + fmt(p * (+qtyOf(l) || 0), 2) + '</b>' + (kind === 'purchase' && l.price ? ' · narx ' + fmt(l.price, 2) : '');
+    };
     const draw = () => {
-      $('#tot').textContent = lines.length + ' qator · jami ' + fmt(lines.reduce((s, l) => s + (+qtyOf(l) || 0), 0));
-      if (kind === 'returns') { const ds = $('#docsum'); ds.style.display = lines.length ? 'block' : 'none'; ds.classList.add('ret'); ds.textContent = 'Qaytarish summasi: ' + fmt(lines.reduce((s, l) => s + (+l.quantity || 0) * (+l.cost || 0), 0), 2) + ' so\'m'; }
-      if (kind === 'purchase') { const ds = $('#docsum'); ds.style.display = lines.length ? 'block' : 'none'; ds.textContent = 'Hujjat summasi (tannarx): ' + fmt(lines.reduce((s, l) => s + (+l.quantity || 0) * (+l.cost || 0), 0), 2) + ' so\'m'; }
-      $('#lines').innerHTML = lines.length ? lines.map((l, i) => {
+      $('#st_n').textContent = lines.length;
+      $('#st_q').textContent = fmt(lines.reduce((s, l) => s + (+qtyOf(l) || 0), 0));
+      if (priced) $('#st_s').textContent = fmt(lines.reduce((s, l) => s + unitPrice(l) * (+qtyOf(l) || 0), 0), 0);
+      // Oxirgi skanerlangan qator — tez tuzatish uchun − / +
+      const L = lastId != null && lines.find(l => l.id === lastId);
+      $('#lastcard').innerHTML = L ? '<div class="lastcard"><div class="tx"><small>OXIRGI SKANER</small><b>' + esc((L.item && L.item.name) || '') + '</b><span class="s">' + lineSub(L) + '</span></div>' +
+        '<button class="stp" data-d="-1" aria-label="Kamaytirish"' + (+qtyOf(L) <= (kind === 'inventory' ? 0 : 1) ? ' disabled' : '') + '>−</button><b class="lq">' + fmt(qtyOf(L)) + '</b><button class="stp pri" data-d="1" aria-label="Ko\'paytirish">+</button></div>' : '';
+      $('#lastcard').querySelectorAll('.stp').forEach(b => b.onclick = () => locked && adjust(L, +b.dataset.d));
+      const rest = lines.filter(l => !L || l !== L);
+      $('#lines').innerHTML = rest.length ? rest.map(l => {
         const it = l.item || {};
-        let s = 'Kod: ' + esc(it.code || l.item_id);
-        if (kind === 'purchase') s += ' · Tannarx: ' + fmt(l.cost, 2) + ' · <b style="color:var(--ink)">Jami: ' + fmt((+l.quantity || 0) * (+l.cost || 0), 2) + '</b>' + (l.price ? ' · Narx: ' + fmt(l.price, 2) : '');
-        if (kind === 'wholesale') s += ' · Narx: ' + fmt(l.price, 2);
-        if (kind === 'returns') s += ' · Narx: ' + fmt(l.cost, 2) + ' · <b style="color:var(--ink)">Jami: ' + fmt((+l.quantity || 0) * (+l.cost || 0), 2) + '</b>';
-        if (kind === 'inventory') s += ' · Hisobda: ' + fmt(l.registered_quantity);
-        return '<div class="it" data-i="' + i + '"><div class="main"><div class="t">' + esc(it.name || ('Mahsulot #' + l.item_id)) + '</div><div class="s">' + s + '</div></div><div class="r big">' + fmt(qtyOf(l)) + '</div></div>';
-      }).join('') : '<div class="empty">Hali mahsulot yo\'q. Shtrix kodni skanerlang yoki nomini yozing.</div>';
-      $('#lines').querySelectorAll('.it').forEach(el => el.onclick = () => locked && editLine(lines[+el.dataset.i]));
+        return '<div class="it" data-id="' + l.id + '"><div class="main"><div class="t">' + esc(it.name || ('Mahsulot #' + l.item_id)) + '</div><div class="s">' + lineSub(l) + '</div></div><div class="r big">' + fmt(qtyOf(l)) + '</div></div>';
+      }).join('') : (L ? '' : '<div class="empty">Hali mahsulot yo\'q. Shtrix kodni skanerlang yoki nomini yozing.</div>');
+      $('#lines').parentNode.style.display = rest.length || !L ? '' : 'none';
+      $('#lines').querySelectorAll('.it').forEach(el => el.onclick = () => { const l = lines.find(z => String(z.id) === el.dataset.id); if (locked && l) editLine(l); });
+    };
+    // − / + : bitta so'rov bilan miqdorni o'zgartirish
+    const adjust = async (l, d) => {
+      const q = (+qtyOf(l) || 0) + d;
+      if (q < (kind === 'inventory' ? 0 : 1)) return;
+      const row = { id: l.id };
+      if (kind === 'inventory') { row.actual_quantity = q; row.update_actual_quantity = true; } else row.quantity = q;
+      await busy(null, async () => { await api(T.op + '/edit', [row]); delete row.update_actual_quantity; Object.assign(l, row); draw(); beep(true); });
     };
 
-    // Qatorni qo'shish yoki mavjudiga qo'shib qo'yish
+    // Mahsulot qo'shish oynasi
     const lineSheet = (x, existing) => new Promise(res => {
       const it = x.item; const q = x.quantity || {};
-      const f = T.lineFields;
-      let h = '<h3>' + esc(it.name) + '</h3><div class="kv muted"><b>Kod:</b><span>' + esc(it.code) + (it.articul ? ' · Art: ' + esc(it.articul) : '') + '</span>' +
-        '<b>Qoldiq:</b><span>' + fmt(q.common) + (it.unit ? ' ' + esc(it.unit.name) : '') + '</span>' +
-        (x.price != null ? '<b>Narx:</b><span>' + fmt(x.price, 2) + '</span>' : '') +
-        '<b>Oxirgi tannarx:</b><span id="lcost">' + (costOf(x) != null ? fmt(costOf(x), 2) : '…') + '</span></div>';
-      if (existing) h += '<div class="hint">Bu mahsulot hujjatda bor: ' + fmt(qtyOf(existing)) + '. Kiritilgan son unga qo\'shiladi.</div>';
-      h += '<label>' + (kind === 'inventory' ? 'Sanalgan miqdor' : kind === 'returns' ? 'Qaytariladigan miqdor' : 'Miqdor') + '</label><input id="lq" inputmode="decimal" value="1">';
-      if (f.includes('cost')) h += '<label>' + (kind === 'returns' ? 'Qaytarish narxi (1 dona) — kirim narxi bo\'yicha' : 'Tannarx (kirim narxi, 1 dona uchun)') + '</label><div class="row"><input id="lc" inputmode="decimal" value="' + (existing ? existing.cost : (costOf(x) || 0)) + '"><button type="button" class="btn sec sm boxbtn" style="flex:0 0 auto">📦 Korobka</button></div>';
+      const f = T.lineFields, hasCost = f.includes('cost'), hasPrice = f.includes('price');
+      let h = '<div class="ls-head"><div class="ls-pic">' + (imgOf(x) ? '<img src="' + esc(imgOf(x)) + '" alt="">' : ICO('<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>', '#8a96a8', 26)) + '</div>' +
+        '<div style="min-width:0"><b class="ls-name">' + esc(it.name) + '</b><div class="muted" style="font-size:13px">Kod ' + esc(it.code) + ' · qoldiq ' + fmt(q.common) + (it.unit ? ' ' + esc(it.unit.name) : '') + (x.price != null ? ' · narx ' + fmt(x.price, 2) : '') +
+        (hasCost ? ' · oxirgi tannarx <span id="lcost">' + (costOf(x) != null ? fmt(costOf(x), 2) : '…') + '</span>' : '') + '</div></div></div>';
+      if (existing) h += '<div class="hint">Hujjatda bor: ' + fmt(qtyOf(existing)) + '. Kiritilgan son unga qo\'shiladi.</div>';
+      h += '<div class="ls-lbl">' + (kind === 'inventory' ? 'Sanalgan miqdor' : kind === 'returns' ? 'Qaytariladigan miqdor' : 'Miqdor') + '</div>' +
+        '<div class="stepper"><button type="button" class="stp lg" data-d="-1" aria-label="Kamaytirish">−</button><input id="lq" inputmode="decimal" value="1" aria-label="Miqdor"><button type="button" class="stp lg pri" data-d="1" aria-label="Ko\'paytirish">+</button></div>' +
+        '<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-n="6">+6</button><button type="button" class="chip" data-n="12">+12</button><button type="button" class="chip" data-n="24">+24</button>' +
+        (hasCost ? '<button type="button" class="chip gold boxbtn">Korobka…</button>' : '') + '</div>';
       const pv = existing ? (existing.price || '') : (x.price || '');
-      if (f.includes('price') && f.includes('cost')) h += '<label>Sotish narxi (ixtiyoriy)</label><div class="row"><input id="lp" inputmode="decimal" value="' + pv + '">' + pctBox('lpct') + '</div><div class="muted" id="lpct_info" style="margin-top:4px"></div>';
-      else if (f.includes('price')) h += '<label>Sotish narxi</label><input id="lp" inputmode="decimal" value="' + pv + '">';
-      h += '<div class="row" style="margin-top:12px"><button class="btn sec" data-a="0">Bekor</button><button class="btn" data-a="1">Qo\'shish</button></div>';
+      const cv = existing ? existing.cost : (costOf(x) || 0);
+      const cols = [];
+      if (hasCost) cols.push('<label class="fld">' + (kind === 'returns' ? 'Qaytarish narxi' : 'Tannarx') + '<input id="lc" inputmode="decimal" value="' + cv + '"></label>');
+      if (hasPrice) cols.push('<label class="fld">Sotish narxi<input id="lp" inputmode="decimal" value="' + pv + '"></label>');
+      if (hasCost && hasPrice) cols.push('<label class="fld gold">Foiz<input id="lpct" inputmode="decimal" placeholder="—"></label>');
+      if (cols.length) h += '<div class="fields" style="grid-template-columns:repeat(' + cols.length + ',minmax(0,1fr))">' + cols.join('') + '</div>';
+      if (hasCost && hasPrice) h += '<div class="muted" id="lpct_info" style="font-size:12px;margin-top:4px"></div>';
+      if (hasCost || hasPrice) h += '<div class="jami"><span>Jami' + (hasCost ? ' (tannarx)' : '') + '</span><b id="ljami">—</b></div>';
+      h += '<div class="ls-btns"><button class="btn sec" data-a="0">Bekor</button><button class="btn" data-a="1">Qo\'shish · Enter</button></div>';
       const m = sheet(h); const qi = m.querySelector('#lq'); qi.select(); qi.focus();
-      bindBox(m, '#lq', '#lc');
+      let touched = false;
+      const jami = () => { const el = m.querySelector('#ljami'); if (!el) return; const p = num((m.querySelector('#lc') || m.querySelector('#lp')).value); const qq = num(qi.value); el.textContent = qq > 0 && p >= 0 ? fmt(qq * p, 2) + ' so\'m' : '—'; };
+      qi.addEventListener('input', () => { touched = true; jami(); });
+      m.querySelectorAll('.stepper .stp').forEach(b => b.onclick = () => { const v = Math.max(0, (num(qi.value) || 0) + +b.dataset.d); qi.value = v; touched = true; jami(); });
+      // +6/+12/+24: hali o'zgartirilmagan bo'lsa — shu son qo'yiladi, aks holda qo'shiladi
+      m.querySelectorAll('.chip[data-n]').forEach(b => b.onclick = () => { const n = +b.dataset.n; qi.value = touched ? (num(qi.value) || 0) + n : n; touched = true; jami(); });
+      ['#lc', '#lp'].forEach(id => { const el = m.querySelector(id); if (el) el.addEventListener('input', jami); });
+      if (hasCost) bindBox(m, '#lq', '#lc');
       bindPct(m, '#lc', '#lp', '#lpct');
+      jami();
       // Tannarx bo'sh bo'lsa — oxirgi kirimdan olib, maydonga qo'yamiz (foydalanuvchi o'zgartirmagan bo'lsa)
-      if (costOf(x) == null) lastCost(it.id).then(v => {
-        const el = m.querySelector('#lcost'); if (el) el.innerHTML = v != null ? fmt(v, 2) + ' <span class="muted">(oxirgi kirimdan)</span>' : '—';
+      if (hasCost && costOf(x) == null) lastCost(it.id).then(v => {
+        const el = m.querySelector('#lcost'); if (el) el.textContent = v != null ? fmt(v, 2) : '—';
         const ci = m.querySelector('#lc'); if (ci && !existing && v != null && (ci.value === '0' || ci.value === '')) { ci.value = v; ci.dispatchEvent(new Event('input')); }
       });
       m.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') m.querySelector('[data-a="1"]').click(); }));
@@ -811,9 +880,10 @@ function screenDoc(kind, doc) {
       };
     });
 
-    const addItem = async (x) => {
+    // Qatorni qo'shish yoki mavjudiga qo'shib qo'yish. rPre — tez rejimda tayyor qiymatlar (oynasiz)
+    const addItem = async (x, rPre) => {
       const ex = lines.find(l => l.item_id === x.item.id || (l.item && l.item.id === x.item.id));
-      const r = await lineSheet(x, ex);
+      const r = rPre || await lineSheet(x, ex);
       if (!r) return;
       // Faqat bitta so'rov yuboriladi; ro'yxat butunlay qayta yuklanmaydi, ekranda o'zimiz yangilaymiz
       const itemInfo = { id: x.item.id, name: x.item.name, code: x.item.code, unit: x.item.unit ? { name: x.item.unit.name } : null };
@@ -821,14 +891,14 @@ function screenDoc(kind, doc) {
       await busy(null, async () => {
         if (kind === 'inventory') {
           const j = await api(T.op + '/add', [{ document_id: doc.id, item_id: x.item.id, actual_quantity: r.q, update_actual_quantity: false }]);
-          if (ex) ex.actual_quantity = (+ex.actual_quantity || 0) + r.q;
-          else { const id = newId(j); if (id) lines.unshift({ id, item_id: x.item.id, item: itemInfo, actual_quantity: r.q, registered_quantity: x.quantity ? x.quantity.common : null }); else await load(); }
+          if (ex) { ex.actual_quantity = (+ex.actual_quantity || 0) + r.q; lastId = ex.id; }
+          else { const id = newId(j); if (id) { lines.unshift({ id, item_id: x.item.id, item: itemInfo, actual_quantity: r.q, registered_quantity: x.quantity ? x.quantity.common : null }); lastId = id; } else await load(); }
         } else if (ex) {
           const row = { id: ex.id, quantity: (+ex.quantity || 0) + r.q };
           if (r.cost != null) row.cost = r.cost;
           if (r.price != null && !isNaN(r.price)) row.price = r.price;
           await api(T.op + '/edit', [row]);
-          Object.assign(ex, row);
+          Object.assign(ex, row); lastId = ex.id;
         } else {
           const row = { document_id: doc.id, item_id: x.item.id, quantity: r.q };
           if (kind === 'returns') row.cost = r.cost;
@@ -836,28 +906,47 @@ function screenDoc(kind, doc) {
           if (kind === 'wholesale' && r.price != null && !isNaN(r.price)) { row.price = r.price; row.price2 = r.price; }
           const j = await api(T.op + '/add', [row]);
           const id = newId(j);
-          if (id) lines.unshift(Object.assign({ id, item: itemInfo }, row)); else await load();
+          if (id) { lines.unshift(Object.assign({ id, item: itemInfo }, row)); lastId = id; } else await load();
         }
         if (kind === 'purchase' && r.cost > 0) COSTS.set(x.item.id, r.cost); // keyingi safar yangi tannarx ko'rinsin
         draw();
-        beep(true); toast('Qo\'shildi: ' + x.item.name, 'ok');
+        beep(true); toast((rPre ? '+' + r.q + ' · ' : 'Qo\'shildi: ') + x.item.name, 'ok');
       });
+    };
+    // Tez rejim: miqdor 1, narxlar avtomatik. Narx noma'lum bo'lsa — oddiy oyna ochiladi
+    const quickAdd = async x => {
+      const ex = lines.find(l => l.item_id === x.item.id || (l.item && l.item.id === x.item.id));
+      if (ex) return addItem(x, { q: 1 });
+      const r = { q: 1 };
+      if (kind === 'purchase' || kind === 'returns') {
+        const c = costOf(x) != null ? costOf(x) : await lastCost(x.item.id);
+        if (!(c > 0)) return addItem(x);
+        r.cost = c; if (kind === 'purchase' && x.price) r.price = +x.price;
+      }
+      if (kind === 'wholesale') { if (!(x.price > 0)) return addItem(x); r.price = +x.price; }
+      return addItem(x, r);
     };
 
     const editLine = l => {
       const it = l.item || {};
       const f = T.lineFields;
       let h = '<h3>' + esc(it.name || 'Mahsulot #' + l.item_id) + '</h3>';
-      h += '<label>' + (kind === 'inventory' ? 'Sanalgan miqdor' : 'Miqdor') + '</label><input id="eq" inputmode="decimal" value="' + qtyOf(l) + '">';
-      if (f.includes('cost')) h += '<label>Tannarx (1 dona uchun)</label><div class="row"><input id="ec" inputmode="decimal" value="' + (l.cost || 0) + '"><button type="button" class="btn sec sm boxbtn" style="flex:0 0 auto">📦 Korobka</button></div>';
-      if (f.includes('price') && f.includes('cost')) h += '<label>Sotish narxi</label><div class="row"><input id="ep2" inputmode="decimal" value="' + (l.price || '') + '">' + pctBox('epct') + '</div><div class="muted" id="epct_info" style="margin-top:4px"></div>';
-      else if (f.includes('price')) h += '<label>Narx</label><input id="ep2" inputmode="decimal" value="' + (l.price || '') + '">';
-      h += '<div class="row" style="margin-top:12px"><button class="btn bad" data-a="del">O\'chirish</button><button class="btn" data-a="save">Saqlash</button></div>';
+      h += '<label>' + (kind === 'inventory' ? 'Sanalgan miqdor' : 'Miqdor') + '</label><div class="stepper"><button type="button" class="stp lg" data-d="-1" aria-label="Kamaytirish">−</button><input id="eq" inputmode="decimal" value="' + qtyOf(l) + '" aria-label="Miqdor"><button type="button" class="stp lg pri" data-d="1" aria-label="Ko\'paytirish">+</button></div>';
+      const cols = [];
+      if (f.includes('cost')) cols.push('<label class="fld">Tannarx<input id="ec" inputmode="decimal" value="' + (l.cost || 0) + '"></label>');
+      if (f.includes('price')) cols.push('<label class="fld">' + (f.includes('cost') ? 'Sotish narxi' : 'Narx') + '<input id="ep2" inputmode="decimal" value="' + (l.price || '') + '"></label>');
+      if (f.includes('cost') && f.includes('price')) cols.push('<label class="fld gold">Foiz<input id="epct" inputmode="decimal" placeholder="—"></label>');
+      if (cols.length) h += '<div class="fields" style="grid-template-columns:repeat(' + cols.length + ',minmax(0,1fr))">' + cols.join('') + '</div>';
+      if (f.includes('cost') && f.includes('price')) h += '<div class="muted" id="epct_info" style="font-size:12px;margin-top:4px"></div>';
+      if (f.includes('cost')) h += '<div class="chips" style="margin-top:8px"><button type="button" class="chip gold boxbtn">Korobka…</button></div>';
+      h += '<div class="ls-btns"><button class="btn bad" data-a="del">O\'chirish</button><button class="btn" data-a="save">Saqlash</button></div>';
       const m = sheet(h);
-      bindBox(m, '#eq', '#ec');
+      const eq = m.querySelector('#eq');
+      m.querySelectorAll('.stepper .stp').forEach(b => b.onclick = () => { eq.value = Math.max(0, (num(eq.value) || 0) + +b.dataset.d); });
+      if (f.includes('cost')) bindBox(m, '#eq', '#ec');
       bindPct(m, '#ec', '#ep2', '#epct');
       m.querySelector('[data-a="save"]').onclick = e => busy(e.currentTarget, async () => {
-        const q = num(m.querySelector('#eq').value);
+        const q = num(eq.value);
         if (!(q > 0) && !(kind === 'inventory' && q === 0)) throw new Error('Miqdorni to\'g\'ri kiriting');
         const row = { id: l.id };
         if (kind === 'inventory') { row.actual_quantity = q; row.update_actual_quantity = true; } else row.quantity = q;
@@ -869,7 +958,7 @@ function screenDoc(kind, doc) {
       m.querySelector('[data-a="del"]').onclick = async () => {
         m.remove();
         if (!await confirmBox('«' + esc(it.name || l.item_id) + '» qatorini hujjatdan o\'chirasizmi?', 'O\'chirish')) return;
-        await busy(null, async () => { await api(T.op + '/delete', [{ id: l.id }]); lines = lines.filter(z => z !== l); draw(); toast('O\'chirildi', 'ok'); });
+        await busy(null, async () => { await api(T.op + '/delete', [{ id: l.id }]); lines = lines.filter(z => z !== l); if (lastId === l.id) lastId = null; draw(); toast('O\'chirildi', 'ok'); });
       };
     };
 
@@ -877,7 +966,7 @@ function screenDoc(kind, doc) {
       if (!locked) return toast('Hujjat band qilinmagan', 'bad');
       await busy(null, async () => {
         const r = await resolveItem(term, stockId, ptId);
-        if (r.item) return addItem(r.item);
+        if (r.item) return fast ? quickAdd(r.item) : addItem(r.item);
         if (r.notFound) {
           beep(false);
           const mk = r.marking;
@@ -886,8 +975,8 @@ function screenDoc(kind, doc) {
           const m = sheet('<h3>Topilmadi</h3>' + (mk
             ? '<p>Markirovka o\'qildi, lekin mahsulot topilmadi.</p><div class="kv"><b>Shtrix kod:</b><span style="font-family:ui-monospace,monospace">' + esc(mk.ean) + '</span></div>'
             : '<p>«' + esc(term) + '» bo\'yicha mahsulot topilmadi.</p>') +
-            (isCode ? '<p class="muted">Bu yangi shtrix kod bo\'lsa, uni mavjud mahsulotga biriktirishingiz yoki yangi mahsulot yaratishingiz mumkin.</p><button class="btn" data-a="1">🏷️ Shtrix kodni mahsulotga biriktirish</button>' : '') +
-            '<button class="btn sec" data-a="2" style="margin-top:8px">➕ Yangi mahsulot yaratish</button>' +
+            (isCode ? '<p class="muted">Bu yangi shtrix kod bo\'lsa, uni mavjud mahsulotga biriktirishingiz yoki yangi mahsulot yaratishingiz mumkin.</p><button class="btn" data-a="1">Shtrix kodni mahsulotga biriktirish</button>' : '') +
+            '<button class="btn sec" data-a="2" style="margin-top:8px">Yangi mahsulot yaratish</button>' +
             '<button class="btn sec" data-a="0" style="margin-top:8px">Yopish</button>');
           m.querySelector('[data-a="0"]').onclick = () => m.remove();
           m.querySelector('[data-a="2"]').onclick = async () => {
@@ -905,6 +994,12 @@ function screenDoc(kind, doc) {
       });
     };
 
+    $('#fast').onclick = () => {
+      fast = !fast; LS.set('fast_' + kind, fast);
+      $('#fast').classList.toggle('on', fast); $('#fast').setAttribute('aria-checked', fast);
+      toast(fast ? 'Tez rejim yoqildi: har skaner +1' : 'Tez rejim o\'chirildi', 'ok');
+    };
+
     $('#fin').onclick = async e => {
       if (!lines.length && kind !== 'inventory') return toast('Hujjatda mahsulot yo\'q', 'bad');
       const ok = await confirmBox(kind === 'inventory'
@@ -920,13 +1015,14 @@ function screenDoc(kind, doc) {
       });
     };
 
-    if ($('#prt')) $('#prt').onclick = () => { if (!lines.length) return toast('Hujjatda mahsulot yo\'q', 'bad'); printMenu(kind, doc, lines); };
-    setScan(onScan, 'Shtrix kod, markirovka yoki nom…');
+    setScan(onScan, 'Skanerlang yoki yozing…');
+    // «O'tkazish» tugmasi pastki panelga — doim bosh barmoq ostida
+    { const bar = $('#scanbar'), fb = $('#fin'); if (bar && fb) { fb.classList.add('barfin'); bar.appendChild(fb); document.body.classList.add('withfin'); } }
     // Band qilish va qatorlarni yuklash bir vaqtda (parallel) bajariladi
     // (REGOS qatorlarni o'zgartirishdan oldin hujjat band qilinishini talab qiladi)
     const [lk, ld] = await Promise.allSettled([api(T.doc + '/lock', { ids: [doc.id] }), load()]);
-    if (lk.status === 'fulfilled') { locked = true; lockInfo = '🔒 Hujjat siz uchun band qilindi'; }
-    else { lockInfo = '⚠️ Band qilib bo\'lmadi: ' + esc(lk.reason.message) + '. Hujjatni faqat ko\'rish mumkin.'; $('#fin').disabled = true; }
+    if (lk.status === 'fulfilled') { locked = true; lockInfo = '🔒 band qilindi'; }
+    else { lockInfo = '⚠️ Band qilib bo\'lmadi: ' + esc(lk.reason.message) + '. Faqat ko\'rish mumkin.'; $('#fin').disabled = true; }
     status();
     if (ld.status === 'rejected') $('#lines').innerHTML = '<div class="empty">❌ ' + esc(ld.reason.message) + '</div>';
   };
