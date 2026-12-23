@@ -52,9 +52,18 @@ input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
 .sheet{background:#fff;width:100%;max-width:720px;border-radius:16px 16px 0 0;padding:16px;max-height:88vh;overflow:auto}
 .sheet h3{margin:0 0 8px}
 #camwrap{position:fixed;inset:0;background:#000;z-index:30;display:flex;flex-direction:column}
-#camwrap video{flex:1;width:100%;object-fit:cover}
+#camwrap .vf{position:relative;flex:1;overflow:hidden}
+#camwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #camwrap .frame{position:absolute;left:10%;right:10%;top:35%;height:22%;border:3px solid #4fc3f7;border-radius:12px;pointer-events:none}
-#camwrap button{margin:12px}
+#camwrap .hint{position:absolute;left:16px;right:16px;top:calc(14px + env(safe-area-inset-top));text-align:center;color:#fff;font-size:14px;line-height:1.4;background:rgba(0,0,0,.45);border-radius:12px;padding:8px 10px;pointer-events:none}
+#camwrap .fdot{position:absolute;width:46px;height:46px;border:2px solid #f4c430;border-radius:50%;opacity:0;pointer-events:none}
+#camwrap .fdot.on{animation:fdot .9s ease-out}
+@keyframes fdot{0%{opacity:1;transform:scale(1.4)}30%{opacity:1;transform:scale(1)}100%{opacity:0}}
+#camwrap .cbar{display:flex;gap:10px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:#000}
+#camwrap .cbtn{height:52px;min-width:60px;border-radius:14px;border:0;background:#1c2536;color:#fff;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#camwrap .cbtn[hidden]{display:none}
+#camwrap .cbtn[aria-pressed=true]{background:#c9a227;color:#14243a}
+#camwrap .cbtn.yo{flex:1;background:#fff;color:#14243a}
 .big{font-size:22px;font-weight:700}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
 .kv b{font-weight:600}
@@ -431,28 +440,59 @@ const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'co
 function cameraScan() {
   return new Promise(async resolve => {
     const w = document.createElement('div'); w.id = 'camwrap';
-    w.innerHTML = '<video playsinline muted autoplay></video><div class="frame"></div><button class="btn sec">Yopish</button>';
+    w.innerHTML = '<div class="vf"><video playsinline muted autoplay></video><div class="frame"></div><div class="fdot"></div>' +
+      '<div class="hint">15–20 sm masofada tuting<br>Xira bo\'lsa — ekranga bosing</div></div>' +
+      '<div class="cbar"><button class="cbtn" id="ctorch" hidden aria-pressed="false" aria-label="Chiroq"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg></button>' +
+      '<button class="cbtn" id="czoom" hidden aria-pressed="false">2×</button><button class="cbtn yo" id="cclose">Yopish</button></div>';
     document.body.appendChild(w);
-    const video = w.querySelector('video'); let stream = null, stopped = false, zx = null;
+    const video = w.querySelector('video'); let stream = null, stopped = false, zx = null, track = null, caps = {};
     const finish = v => { if (stopped) return; stopped = true; try { zx && zx.stop(); } catch (e) {} if (stream) stream.getTracks().forEach(t => t.stop()); w.remove(); if (v) beep(true); resolve(v || null); };
-    w.querySelector('button').onclick = () => finish(null);
+    w.querySelector('#cclose').onclick = () => finish(null);
+    const tune = async c => { try { await track.applyConstraints({ advanced: [c] }); return true; } catch (e) { return false; } };
     try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      track = stream.getVideoTracks()[0];
+      try { caps = (track.getCapabilities && track.getCapabilities()) || {}; } catch (e) { caps = {}; }
+      const fms = caps.focusMode || [];
+      if (fms.includes('continuous')) await tune({ focusMode: 'continuous' });
+      // Fonar
+      const tb = w.querySelector('#ctorch');
+      if (caps.torch) { tb.hidden = false; tb.onclick = async () => { const on = tb.getAttribute('aria-pressed') !== 'true'; if (await tune({ torch: on })) tb.setAttribute('aria-pressed', on); }; }
+      // Yaqinlashtirish 2×
+      const zb = w.querySelector('#czoom');
+      if (caps.zoom && caps.zoom.max >= 1.5) {
+        zb.hidden = false;
+        const z2 = Math.min(2, caps.zoom.max), z1 = Math.max(1, caps.zoom.min || 1);
+        const setZ = async on => { if (await tune({ zoom: on ? z2 : z1 })) { zb.setAttribute('aria-pressed', on); LS.set('camzoom', on ? 1 : 0); } };
+        zb.onclick = () => setZ(zb.getAttribute('aria-pressed') !== 'true');
+        if (LS.get('camzoom')) setZ(true);
+      }
+      // Ekranga bosish — qayta fokus
+      const vf = w.querySelector('.vf'), dot = w.querySelector('.fdot');
+      vf.onclick = async e => {
+        const r = vf.getBoundingClientRect();
+        dot.style.left = (e.clientX - r.left - 23) + 'px'; dot.style.top = (e.clientY - r.top - 23) + 'px';
+        dot.classList.remove('on'); void dot.offsetWidth; dot.classList.add('on');
+        const poi = [{ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }];
+        if (caps.pointsOfInterest !== undefined) await tune({ pointsOfInterest: poi });
+        if (fms.includes('single-shot')) { await tune({ focusMode: 'single-shot' }); setTimeout(() => { if (!stopped && fms.includes('continuous')) tune({ focusMode: 'continuous' }); }, 1500); }
+        else if (fms.includes('continuous')) { await tune({ focusMode: 'manual' }); await tune({ focusMode: 'continuous' }); }
+      };
+      video.srcObject = stream; await video.play();
       if ('BarcodeDetector' in window) {
         let fm = FORMATS; try { const sup = await BarcodeDetector.getSupportedFormats(); fm = FORMATS.filter(f => sup.includes(f)); } catch (e) {}
         const det = new BarcodeDetector({ formats: fm });
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
-        video.srcObject = stream; await video.play();
         const loop = async () => {
           if (stopped) return;
           try { const r = await det.detect(video); if (r && r.length) return finish(r[0].rawValue); } catch (e) {}
-          setTimeout(loop, 150);
+          setTimeout(loop, 120);
         };
         loop();
       } else {
         // iPhone va BarcodeDetector'siz brauzerlar uchun ZXing kutubxonasi
         const mod = await import('https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm');
         const reader = new mod.BrowserMultiFormatReader();
-        zx = await reader.decodeFromConstraints({ video: { facingMode: 'environment' } }, video, (res) => { if (res) finish(res.getText()); });
+        zx = await reader.decodeFromStream(stream, video, (res) => { if (res) finish(res.getText()); });
       }
     } catch (e) {
       finish(null);
