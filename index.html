@@ -66,6 +66,19 @@ input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
 #camwrap .cbtn.yo{flex:1;background:#fff;color:#14243a}
 #camwrap .lens{position:absolute;right:14px;bottom:14px;height:40px;padding:0 14px;border-radius:20px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:14px;font-weight:600}
 #camwrap .lens[hidden]{display:none}
+.mvhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.mvhd b{font-size:17px}
+.mvchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.mvchip{border:1px solid #d5dbe3!important;border-radius:16px;padding:6px 12px;font-size:13px;background:#fff!important;color:#14243a!important;cursor:pointer;box-shadow:none!important}
+.mvchip.on{background:#14243a!important;border-color:#14243a!important;color:#fff!important}
+.mvsum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
+.mvsum>div{border-radius:10px;padding:8px 10px}.mvsum small{display:block;font-size:12px}.mvsum b{font-size:18px}
+.mvsum .in{background:#e6f2ea;color:#1e5d3a}.mvsum .out{background:#fbe9e9;color:#8a2323}
+.mvrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #eef1f5}
+.mvic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+.mvic.in{background:#e6f2ea}.mvic.out{background:#fbe9e9}
+.mvtx{flex:1;min-width:0}.mvtx .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mvtx .s{font-size:12px;color:#6b7686}
+.mvq{font-weight:700;font-size:16px;text-align:right;white-space:nowrap}.mvq.in{color:#1e7d4f}.mvq.out{color:#b3261e}
+.mvq small{display:block;font-size:11px;color:#6b7686;font-weight:400}
 .big{font-size:22px;font-weight:700}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
 .kv b{font-weight:600}
@@ -583,7 +596,7 @@ const costOf = x => {
 };
 // Mahsulot harakati tarixidan (itemoperation/get) oxirgi kirimdagi tannarxni olamiz.
 // (purchaseoperation/get bitta hujjat raqamisiz ishlamaydi, shuning uchun u yaramaydi.)
-const COSTS = new Map();
+const COSTS = new Map(), COSTD = new Map(); // tannarx va oxirgi kirim sanasi
 let costErr = ''; // tannarx olinmagan bo'lsa — sababi (ekranda ko'rsatish uchun)
 async function lastCost(itemId) {
   if (COSTS.has(itemId)) return COSTS.get(itemId);
@@ -591,8 +604,9 @@ async function lastCost(itemId) {
   try {
     const j = await api('itemoperation/get', { filters: [F('item_id', itemId)], limit: 50, offset: 0, sort_orders: [{ column: 'date', direction: 'DESC' }] });
     const rows = j.result || [];
-    const hit = rows.find(r => r.positive !== false && +r.cost > 0) || rows.find(r => +r.cost > 0);
-    if (hit) v = +hit.cost;
+    const isPur = r => /purchase/i.test(((r.document_type || {}).name_var) || '');
+    const hit = rows.find(r => isPur(r) && +r.cost > 0) || rows.find(r => r.positive !== false && +r.cost > 0) || rows.find(r => +r.cost > 0);
+    if (hit) { v = +hit.cost; if (hit.date) COSTD.set(itemId, +hit.date); }
     else costErr = rows.length ? 'REGOS harakatlarda tannarxni bermadi (integratsiyada «tannarxni ko\'rish» ruxsati yo\'q bo\'lishi mumkin)' : 'Bu mahsulot bo\'yicha kirim topilmadi';
   } catch (e) { costErr = e.message; }
   COSTS.set(itemId, v); return v;
@@ -1133,9 +1147,73 @@ async function screenLookup() {
   let stocks = [], pts = [];
   try { [stocks, pts] = await Promise.all([ref('stock'), ref('pricetype')]); } catch (e) { toast(e.message, 'bad'); }
   const L = LS.get('lookup', {});
-  $('#view').innerHTML = '<div class="card"><div class="row"><div><label>Ombor</label><select id="ls"><option value="">Barchasi</option>' + opts(stocks, L.s) + '</select></div><div><label>Narx turi</label><select id="lp"><option value="">—</option>' + opts(pts, L.p != null ? L.p : (pts[0] && pts[0].id)) + '</select></div></div></div><div id="lres"><div class="empty">Shtrix kodni skanerlang yoki nomini yozing</div></div>';
+  $('#view').innerHTML = '<div class="card"><div class="row"><div><label>Ombor</label><select id="ls"><option value="">Barchasi</option>' + opts(stocks, L.s) + '</select></div><div><label>Narx turi</label><select id="lp"><option value="">—</option>' + opts(pts, L.p != null ? L.p : (pts[0] && pts[0].id)) + '</select></div></div></div><div id="lres"><div class="empty">Shtrix kodni skanerlang yoki nomini yozing</div></div><div id="lmov"></div>';
   const save = () => LS.set('lookup', { s: $('#ls').value, p: $('#lp').value });
-  $('#ls').onchange = save; $('#lp').onchange = save;
+  $('#ls').onchange = () => { save(); if (curMov) loadMoves(); }; $('#lp').onchange = save;
+  // ---- Harakatlar (itemoperation/get) ----
+  let curMov = null, mvRows = [], mvShow = 30, mvType = 'all', mvGen = 0;
+  const MVP = [7, 30, 90];
+  const mvName = r => {
+    const t = r.document_type || {}, nv = String(t.name_var || '').toLowerCase(), id = t.id != null ? +t.id : (r.document_type_id != null ? +r.document_type_id : null);
+    const code = r.document_code ? ' · ' + r.document_code : '';
+    if (id === 0 || /retail|cheque|check|pos/.test(nv)) return ['Chek' + (r.document_code ? ' №' + r.document_code : ''), 'chek'];
+    if (/returns?_?to_?partner/.test(nv)) return ['Qaytarish' + code, 'ret'];
+    if (/return/.test(nv)) return ['Qaytarish (xaridor)' + code, 'ret'];
+    if (/purchase/.test(nv)) return ['Kirim' + code, 'in'];
+    if (/movement/.test(nv)) return ['Ko\'chirish' + code, 'mov'];
+    if (/wholesale/.test(nv)) return ['Ulgurji sotuv' + code, 'out'];
+    if (/inventory/.test(nv)) return ['Inventarizatsiya' + code, 'inv'];
+    return [(t.name || r.document_type_name || 'Hujjat') + code, 'oth'];
+  };
+  const MVI = { chek: '🛒', ret: '↩️', in: '🚚', mov: '🔁', out: '📦', inv: '📋', oth: '📄' };
+  const tstr = t => { const d = new Date(t * 1000); return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); };
+  const drawMoves = (err) => {
+    const per = LS.get('mvper', 30);
+    let h = '<div class="card mvcard"><div class="mvhd"><b>Harakatlar</b><span class="muted">' + esc(($('#ls').selectedOptions[0] || {}).text || '') + '</span></div>' +
+      '<div class="mvchips">' + MVP.map(d => '<button class="mvchip' + (d === per ? ' on' : '') + '" data-p="' + d + '">' + d + ' kun</button>').join('') + '</div>' +
+      '<div class="mvchips">' + [['all', 'Hammasi'], ['in', 'Kirim'], ['out', 'Chiqim']].map(([k, n]) => '<button class="mvchip' + (k === mvType ? ' on' : '') + '" data-t="' + k + '">' + n + '</button>').join('') + '</div>';
+    if (err) h += '<div class="empty">' + esc(err) + '</div>';
+    else if (mvRows === null) h += '<div class="empty">Yuklanmoqda…</div>';
+    else {
+      const inQ = mvRows.filter(r => r.positive !== false).reduce((a, r) => a + Math.abs(+r.quantity || 0), 0);
+      const outQ = mvRows.filter(r => r.positive === false).reduce((a, r) => a + Math.abs(+r.quantity || 0), 0);
+      h += '<div class="mvsum"><div class="in"><small>Kirdi</small><b>+' + fmt(inQ) + '</b></div><div class="out"><small>Chiqdi</small><b>−' + fmt(outQ) + '</b></div></div>';
+      const list = mvRows.filter(r => mvType === 'all' || (mvType === 'in' ? r.positive !== false : r.positive === false));
+      if (!list.length) h += '<div class="empty">Bu davrda harakat yo\'q</div>';
+      h += list.slice(0, mvShow).map(r => {
+        const [nm, k] = mvName(r), pos = r.positive !== false, q = Math.abs(+r.quantity || 0);
+        const sub = [tstr(r.date), r.stock && r.stock.name].filter(Boolean).map(esc).join(' · ');
+        const pr = pos ? (+r.cost > 0 ? 'tannarx ' + fmt(r.cost, 2) : '') : (+r.price > 0 ? fmt(r.price, 2) : '');
+        return '<div class="mvrow"><div class="mvic ' + (pos ? 'in' : 'out') + '">' + MVI[k] + '</div><div class="mvtx"><div class="t">' + esc(nm) + '</div><div class="s">' + sub + '</div></div>' +
+          '<div class="mvq ' + (pos ? 'in' : 'out') + '">' + (pos ? '+' : '−') + fmt(q) + '<small>' + pr + '</small></div></div>';
+      }).join('');
+      if (list.length > mvShow) h += '<button class="btn sec" id="mvmore" style="margin-top:8px">Yana yuklash (' + (list.length - mvShow) + ')</button>';
+      if (mvRows.capped) h += '<div class="muted" style="margin-top:6px;font-size:12px">Faqat oxirgi ' + mvRows.length + ' ta harakat olindi</div>';
+    }
+    h += '</div>';
+    $('#lmov').innerHTML = h;
+    $('#lmov').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { LS.set('mvper', +b.dataset.p); loadMoves(); });
+    $('#lmov').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { mvType = b.dataset.t; mvShow = 30; drawMoves(); });
+    const mm = $('#mvmore'); if (mm) mm.onclick = () => { mvShow += 30; drawMoves(); };
+  };
+  const loadMoves = async () => {
+    if (!curMov) return;
+    const my = ++mvGen; mvRows = null; mvShow = 30; drawMoves();
+    const per = LS.get('mvper', 30), from = Math.floor(Date.now() / 1000) - per * 86400;
+    const f = [F('item_id', curMov.id), F('date', from, 'GreaterOrEqual')]; const st = $('#ls').value; if (st) f.push(F('stock_id', st));
+    const rows = []; let off = 0, capped = false;
+    try {
+      for (let pg = 0; pg < 10; pg++) {
+        const j = await api('itemoperation/get', { filters: f, limit: 100, offset: off, sort_orders: [{ column: 'date', direction: 'DESC' }] });
+        if (my !== mvGen) return;
+        rows.push(...(j.result || []));
+        if (!j.next_offset || !(j.result || []).length) break;
+        off = j.next_offset; if (pg === 9) capped = true;
+      }
+    } catch (e) { if (my === mvGen) drawMoves(e.message); return; }
+    rows.sort((a, b) => (+b.date || 0) - (+a.date || 0)); rows.capped = capped;
+    mvRows = rows; drawMoves();
+  };
   setScan(term => busy(null, async () => {
     const r = await resolveItem(term, $('#ls').value, $('#lp').value);
     if (!r.item) { $('#lres').innerHTML = '<div class="card empty">«' + esc(r.marking ? r.marking.ean : term) + '» topilmadi' + (r.marking ? ' (markirovkadan olingan shtrix kod)' : '') + '</div>'; beep(false); return; }
@@ -1152,7 +1230,7 @@ async function screenLookup() {
       '<b>Qoldiq:</b><span>' + fmt(q.common) + (it.unit ? ' ' + esc(it.unit.name) : '') + '</span>' +
       '<b>Band:</b><span>' + fmt(q.booked) + '</span><b>Mavjud:</b><span>' + fmt(q.allowed) + '</span>' +
       '<b>Narx:</b><span>' + fmt(x.price, 2) + (x.pricetype ? ' (' + esc(x.pricetype.name) + ')' : '') + '</span>' +
-      '<b>Oxirgi tannarx:</b><span>' + (cost != null ? fmt(cost, 2) + (costOf(x) == null ? ' <span class="muted">(oxirgi kirimdan)</span>' : '') : (live ? '— <span class="muted">(' + esc(costErr || 'REGOS bermadi') + ')</span>' : '…')) + '</span>' +
+      '<b>Oxirgi tannarx:</b><span>' + (cost != null ? fmt(cost, 2) + (COSTD.get(it.id) ? ' <span class="muted">(oxirgi kirim: ' + dstr(COSTD.get(it.id)) + ')</span>' : (costOf(x) == null ? ' <span class="muted">(oxirgi kirimdan)</span>' : '')) : (live ? '— <span class="muted">(' + esc(costErr || 'REGOS bermadi') + ')</span>' : '…')) + '</span>' +
       '<b>Shtrix kodlar:</b><span>' + (bcs ? (bcs.map(b => esc(b.value)).join(', ') || '—') : '…') + '</span></div>' +
       (live ? '' : '<div class="muted" style="margin-top:4px">⏳ Qoldiq yangilanmoqda…</div>') +
       '<div class="row" style="margin-top:10px"><button class="btn" id="toedit"' + (live ? '' : ' disabled') + '>✏️ Tahrirlash</button><button class="btn sec" id="tophoto">📷 Rasm qo\'shish</button></div>' +
@@ -1171,6 +1249,7 @@ async function screenLookup() {
     };
     // Katalogdagi ma'lumot darhol ko'rsatiladi, so'ng jonli qoldiq va shtrix kodlar bir vaqtda so'raladi
     const x0 = r.item; show(x0, null, false);
+    curMov = x0.item; loadMoves();
     await refresh(x0.item.id);
   }));
   CAT.ensure($('#ls').value, $('#lp').value);
