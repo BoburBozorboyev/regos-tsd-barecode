@@ -66,6 +66,15 @@ input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
 #camwrap .cbtn.yo{flex:1;background:#fff;color:#14243a}
 #camwrap .lens{position:absolute;right:14px;bottom:14px;height:40px;padding:0 14px;border-radius:20px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:14px;font-weight:600}
 #camwrap .lens[hidden]{display:none}
+.pinbox{text-align:center;padding:4px 0 6px}.pinbox h3{margin:4px 0 4px;font-size:20px}
+.pindots{display:flex;gap:16px;justify-content:center;margin:18px 0 6px}.pindots i{width:16px;height:16px;border-radius:50%;border:2px solid #14243a}.pindots i.on{background:#14243a}
+.pindots.shake{animation:pshake .35s}@keyframes pshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pinerr{min-height:20px;color:#b3261e;font-size:14px}
+.pinkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:8px auto 0}
+.pinkeys button{height:60px;border-radius:16px;border:0;background:#eef1f5;color:#14243a;font-size:24px;font-weight:600;cursor:pointer}
+.pinkeys button:active{background:#d9dee6}.pinkeys button.ghost{background:transparent;font-size:15px;font-weight:500}
+.pinforgot{margin-top:14px;background:none;border:0;color:#5b6b80;font-size:14px;text-decoration:underline;cursor:pointer}.pinforgot[hidden]{display:none}
+.paychk{display:flex!important;gap:10px;align-items:center;margin-top:14px;font-weight:700;font-size:16px}.paychk input{width:22px;height:22px;accent-color:#1e7d4f}
 .mvhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.mvhd b{font-size:17px}
 .mvchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .mvchip{border:1px solid #d5dbe3!important;border-radius:16px;padding:6px 12px;font-size:13px;background:#fff!important;color:#14243a!important;cursor:pointer;box-shadow:none!important}
@@ -419,7 +428,76 @@ async function go(screen, push) {
 }
 async function back() { if (!stack.length) return; const s = stack.pop(); await go(s, false); }
 $('#back').onclick = back;
-$('#gear').onclick = () => go(screenSettings);
+// ---------- PIN-kod: sozlamalarni (shesterenkani) himoyalash ----------
+const PIN = { until: 0 };
+async function pinHash(p) {
+  let salt = LS.get('pinsalt');
+  if (!salt) { salt = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); LS.set('pinsalt', salt); }
+  const data = new TextEncoder().encode(salt + ':' + p);
+  if (crypto.subtle) { const h = await crypto.subtle.digest('SHA-256', data); return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join(''); }
+  let h = 5381; for (const b of data) h = ((h << 5) + h + b) | 0; return 'x' + (h >>> 0).toString(16);
+}
+const pinIsSet = () => !!LS.get('pin');
+// PIN klaviaturasi. mode: 'check' — tekshirish, 'new' — yangi PIN (ikki marta)
+function pinPad(title, sub) {
+  return new Promise(res => {
+    const m = sheet('<div class="pinbox"><h3>' + esc(title) + '</h3><div class="muted pinsub">' + esc(sub || '') + '</div>' +
+      '<div class="pindots">' + '<i></i>'.repeat(4) + '</div><div class="pinerr"></div>' +
+      '<div class="pinkeys">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 'x', 0, '⌫'].map(k => '<button data-k="' + k + '"' + (k === 'x' ? ' class="ghost"' : '') + '>' + (k === 'x' ? 'Bekor' : k) + '</button>').join('') + '</div>' +
+      '<button class="pinforgot" hidden>PIN-kodni unutdingizmi?</button></div>');
+    let v = ''; const dots = m.querySelectorAll('.pindots i');
+    const draw = () => dots.forEach((d, i) => d.classList.toggle('on', i < v.length));
+    const done = r => { document.removeEventListener('keydown', kb); m.remove(); res(r); };
+    m.err = t => { const e = m.querySelector('.pinerr'); e.textContent = t; m.querySelector('.pindots').classList.remove('shake'); void m.offsetWidth; m.querySelector('.pindots').classList.add('shake'); v = ''; draw(); };
+    const press = k => {
+      if (k === 'x') return done(null);
+      if (k === '⌫') { v = v.slice(0, -1); return draw(); }
+      if (v.length >= 4) return;
+      v += k; draw();
+      if (v.length === 4) { const val = v; setTimeout(() => m.onpin && m.onpin(val, done), 120); }
+    };
+    const kb = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Escape') press('x'); };
+    document.addEventListener('keydown', kb);
+    m.querySelectorAll('.pinkeys button').forEach(b => b.onclick = () => press(b.dataset.k));
+    m.addEventListener('click', e => { if (e.target === m) done(null); });
+    m.forgot = fn => { const f = m.querySelector('.pinforgot'); f.hidden = false; f.onclick = () => fn(done); };
+    res.m = m; setTimeout(() => res.ready && res.ready(m));
+    pinPad.cur = m;
+  });
+}
+// Yangi PIN o'rnatish (ikki marta kiritiladi). true — o'rnatildi
+async function pinSetNew() {
+  const p = pinPad('Yangi PIN-kod', '4 ta raqam kiriting'); const m = pinPad.cur;
+  let first = null;
+  m.onpin = async (val, done) => {
+    if (first == null) { first = val; m.querySelector('h3').textContent = 'PIN-kodni takrorlang'; m.querySelector('.pinsub').textContent = 'Xuddi shu 4 raqamni qayta kiriting'; m.err(''); return; }
+    if (val !== first) { first = null; m.querySelector('h3').textContent = 'Yangi PIN-kod'; m.querySelector('.pinsub').textContent = '4 ta raqam kiriting'; m.err('Mos kelmadi. Qaytadan kiriting'); return; }
+    LS.set('pin', await pinHash(val)); PIN.until = Date.now() + 5 * 60000; done(true);
+  };
+  return !!(await p);
+}
+// Sozlamalarga kirishdan oldin PIN so'raydi. true — ruxsat
+async function pinCheck(title) {
+  if (!pinIsSet() || Date.now() < PIN.until) return true;
+  const lockTill = +LS.get('pinlock', 0);
+  if (Date.now() < lockTill) { toast('Ko\'p marta xato kiritildi. ' + Math.ceil((lockTill - Date.now()) / 1000) + ' soniyadan keyin urinib ko\'ring', 'bad'); return false; }
+  const p = pinPad(title || 'Sozlamalar', 'PIN-kodni kiriting'); const m = pinPad.cur;
+  m.onpin = async (val, done) => {
+    if (await pinHash(val) === LS.get('pin')) { LS.set('pinfail', 0); PIN.until = Date.now() + 5 * 60000; return done(true); }
+    const n = +LS.get('pinfail', 0) + 1; LS.set('pinfail', n);
+    if (n >= 5) { LS.set('pinfail', 0); LS.set('pinlock', Date.now() + 60000); toast('5 marta xato. 1 daqiqa kuting', 'bad'); return done(false); }
+    m.err('Noto\'g\'ri PIN-kod · qoldi ' + (5 - n) + ' ta urinish');
+  };
+  m.forgot(async done => {
+    done(null);
+    const ok = await confirmBox('PIN-kodni tiklash uchun <b>barcha sozlamalar o\'chiriladi</b>: integratsiya manzili, proksi va moliya kaliti. Keyin ularni qaytadan kiritasiz. Davom etamizmi?', 'O\'chirish');
+    if (!ok) return;
+    ['cfg', 'pin', 'pinsalt', 'pinfail', 'pinlock'].forEach(k => { try { localStorage.removeItem('tsd_' + k); } catch (e) {} });
+    location.reload();
+  });
+  return !!(await p);
+}
+$('#gear').onclick = async () => { if (await pinCheck()) go(screenSettings); };
 const setTitle = t => { $('#title').textContent = t; document.title = t + ' · MarketPro'; };
 
 // ---------- Skaner paneli (tashqi skaner + kamera) ----------
@@ -743,7 +821,13 @@ async function screenSettings() {
     '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="fsign" style="width:20px;height:20px"' + (CFG.finSign ? ' checked' : '') + '> Qarz belgisini teskari ko\'rsatish</label>' +
     '<div class="muted" style="font-size:12px">Agar «Qarzlar»da ta\'minotchi «Bizga qarzdor» bo\'lib chiqsa — shu belgini qo\'ying.</div>' +
     '<div class="row" style="margin-top:10px"><button class="btn sec" id="ftest">Tekshirish</button></div><div id="fres" class="muted" style="margin-top:8px"></div></div>' +
+    '<div class="card"><b>🔑 PIN-kod (sozlamalar himoyasi)</b><div class="muted" style="margin-top:4px">' + (pinIsSet() ? 'PIN-kod o\'rnatilgan. Shesterenkani bosganda so\'raladi.' : 'PIN-kod o\'rnatilmagan — sozlamalarni har kim ochishi mumkin.') + '</div>' +
+    '<div class="row" style="margin-top:10px">' + (pinIsSet() ? '<button class="btn sec" id="pinchg">PIN-kodni o\'zgartirish</button><button class="btn sec" id="pindel">O\'chirish</button>' : '<button class="btn" id="pinset">PIN-kod o\'rnatish</button>') + '</div></div>' +
     '<div class="card muted">Telefon ekraniga qo\'shish: Android Chrome\'da ⋮ → «Ekranga qo\'shish»; iPhone Safari\'da Ulashish → «Uy ekraniga».</div>';
+  const ps = $('#pinset'), pc = $('#pinchg'), pd = $('#pindel');
+  if (ps) ps.onclick = async () => { if (await pinSetNew()) { toast('PIN-kod o\'rnatildi', 'ok'); go(screenSettings, false); } };
+  if (pc) pc.onclick = async () => { PIN.until = 0; if (!(await pinCheck('Joriy PIN-kod'))) return; if (await pinSetNew()) { toast('PIN-kod o\'zgartirildi', 'ok'); go(screenSettings, false); } };
+  if (pd) pd.onclick = async () => { PIN.until = 0; if (!(await pinCheck('Joriy PIN-kod'))) return; ['pin', 'pinfail', 'pinlock'].forEach(k => { try { localStorage.removeItem('tsd_' + k); } catch (e) {} }); toast('PIN-kod o\'chirildi', 'ok'); go(screenSettings, false); };
   const read = () => Object.assign({}, CFG, { endpoint: $('#ep').value.trim(), proxy: $('#px').value.trim(), fin: $('#fk').value.trim(), finSign: $('#fsign').checked });
   $('#ftest').onclick = e => busy(e.currentTarget, async () => {
     const old = CFG; CFG = read();
@@ -1115,6 +1199,29 @@ function screenDoc(kind, doc) {
 
     $('#fin').onclick = async e => {
       if (!lines.length && kind !== 'inventory') return toast('Hujjatda mahsulot yo\'q', 'bad');
+      // Kirim + Moliya kaliti bo'lsa — o'tkazish oynasida ta'minotchiga to'lov galochkasi
+      const pid = doc.partner && doc.partner.id || doc.partner_id;
+      if (kind === 'purchase' && CFG.fin && pid) {
+        const sum = Math.round(lines.reduce((a, l) => a + unitPrice(l) * (+qtyOf(l) || 0), 0) * 100) / 100;
+        const r = await purchaseFinishSheet(doc, pid, sum, lines.length);
+        if (!r) return;
+        await busy(e.currentTarget, async () => {
+          await api(T.doc + '/' + T.finish, { id: doc.id });
+          api(T.doc + '/unlock', { ids: [doc.id] }).catch(() => {});
+          locked = false; beep(true);
+          try { localStorage.removeItem('tsd_lastdoc'); } catch (x) {}
+          if (r.pay) {
+            try {
+              const firm = await finFirm();
+              const add = await fapi('docpayment/add', { date: today(), type_id: +r.pay.type, firm_id: firm, partner_id: +pid, category_id: +r.pay.cat, amount: r.pay.amount, description: 'Kirim ' + (doc.code || ('№' + doc.id)) });
+              await fapi('docpayment/perform', { id: add.result.new_id });
+              toast('Hujjat o\'tkazildi va ' + sumFmt(r.pay.amount) + ' to\'landi', 'ok');
+            } catch (err) { toast('Hujjat o\'tkazildi, lekin to\'lov o\'tmadi: ' + err.message + '. «Moliya» → «To\'lov qilish» orqali to\'lang.', 'bad'); }
+          } else toast('Hujjat o\'tkazildi', 'ok');
+          ctx.leave = null; await back();
+        });
+        return;
+      }
       const ok = await confirmBox(kind === 'inventory'
         ? 'Inventarizatsiya yopiladi. REGOS farqlar bo\'yicha kirim/chiqim hujjatlarini avtomatik yaratadi. Davom etasizmi?'
         : 'Hujjat REGOS\'da o\'tkaziladi va ombor qoldiqlari o\'zgaradi. Davom etasizmi?', T.finishText);
@@ -2072,6 +2179,43 @@ function paySheet(dir, partner) {
       catch (err) { m.remove(); toast('To\'lov yaratildi, lekin o\'tkazilmadi: ' + err.message + '. REGOS\'da tekshiring.', 'bad'); return res(true); }
       m.remove(); beep(true); toast(out ? 'To\'lov o\'tkazildi' : 'Pul qabul qilindi', 'ok'); res(true);
     });
+  });
+}
+
+// Kirimni o'tkazish oynasi: ta'minotchiga to'lov (galochka sukut bo'yicha yoqilgan)
+function purchaseFinishSheet(doc, pid, sum, n) {
+  return new Promise(async res => {
+    let types = [], cats = [], acc = [], err = '';
+    try { [types, cats, acc] = await Promise.all([finTypes(), finCats(), finAccounts()]); } catch (e) { err = e.message; }
+    const out = cats.filter(c => c.positive === false);
+    const L = LS.get('fin_last_out', {});
+    const defCat = (out.find(c => String(c.id) === String(L.c)) || out.find(c => /ta.?minot|постав|tovar|товар|закуп|xarid/i.test(c.name)) || out[0] || {}).id;
+    const balOf = t => { const a = acc.find(x => t.account && x.id === t.account.id); return a ? fmt(a.balance, 0) : '—'; };
+    const can = !err && types.length && out.length;
+    const m = sheet('<h3>Hujjatni o\'tkazish</h3>' +
+      '<div>' + esc((doc.partner && doc.partner.name) || '') + ' · ' + n + ' poz · <b>' + sumFmt(sum) + '</b></div>' +
+      '<div class="muted" style="margin-top:4px">Hujjat REGOS\'da o\'tkaziladi va ombor qoldiqlari o\'zgaradi.</div>' +
+      (can ? '<label class="paychk"><input type="checkbox" id="pf_on" checked> Ta\'minotchiga to\'lash</label>' +
+        '<div id="pf_box"><label>Qaysi hisobdan</label><select id="pf_t">' + types.map(t => '<option value="' + t.id + '"' + (String(t.id) === String(L.t) ? ' selected' : '') + '>' + esc(t.name) + ' — ' + esc(t.account.name || '') + ' (' + balOf(t) + ')</option>').join('') + '</select>' +
+        '<label>Summa</label><input id="pf_s" inputmode="decimal" value="' + sum + '" style="font-size:20px;font-weight:700">' +
+        '<label>Turkum</label><select id="pf_c">' + out.map(c => '<option value="' + c.id + '"' + (c.id === defCat ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>' +
+        '<div id="pf_debt" class="muted" style="margin-top:6px"></div></div>'
+        : '<div class="muted" style="margin-top:8px">⚠️ To\'lov qismi yuklanmadi' + (err ? ': ' + esc(err) : '') + '. Hujjatni o\'tkazib, keyin «Moliya»da to\'lashingiz mumkin.</div>') +
+      '<div class="row" style="margin-top:14px"><button class="btn sec" data-a="0">Bekor</button><button class="btn ok" data-a="1" id="pf_go">' + (can ? 'O\'tkazish va to\'lash' : 'Hujjatni o\'tkazish') + '</button></div>');
+    const $m = q => m.querySelector(q);
+    if (can) {
+      const sync = () => { const on = $m('#pf_on').checked; $m('#pf_box').style.display = on ? '' : 'none'; $m('#pf_go').textContent = on ? 'O\'tkazish va to\'lash' : 'Hujjatni o\'tkazish'; };
+      $m('#pf_on').onchange = sync;
+      partnerBal(pid).then(b => { const d = Math.max(0, -b); $m('#pf_debt').innerHTML = 'Hozirgi qarzimiz: <b>' + sumFmt(d) + '</b> · kirimdan keyin: <b>' + sumFmt(d + sum) + '</b>'; }).catch(() => {});
+    }
+    $m('[data-a="0"]').onclick = () => { m.remove(); res(null); };
+    $m('[data-a="1"]').onclick = () => {
+      if (!can || !$m('#pf_on').checked) { m.remove(); return res({ pay: null }); }
+      const amount = num($m('#pf_s').value);
+      if (!(amount > 0)) return toast('To\'lov summasini kiriting yoki galochkani olib tashlang', 'bad');
+      LS.set('fin_last_out', { t: $m('#pf_t').value, c: $m('#pf_c').value });
+      m.remove(); res({ pay: { type: $m('#pf_t').value, cat: $m('#pf_c').value, amount } });
+    };
   });
 }
 
