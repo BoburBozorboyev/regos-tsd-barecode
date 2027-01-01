@@ -77,6 +77,7 @@ input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
 .paychk{display:flex!important;gap:10px;align-items:center;margin-top:14px;font-weight:700;font-size:16px}.paychk input{width:22px;height:22px;accent-color:#1e7d4f}
 .custpick{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #1e7d4f;border-radius:12px;padding:8px 10px}.custpick .av{width:34px;height:34px;border-radius:50%;background:#e6f2ea;color:#1e5d3a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}.custpick .tx{flex:1;min-width:0}.custpick small{display:block;color:#6b7686;font-size:12px}.custpick .x{background:none;border:0;font-size:18px;color:#8a95a5;cursor:pointer;padding:4px 8px}
 #ophone[readonly],#oaddr[readonly]{background:#eef1f5;color:#4b5a6e}
+.nf{text-align:center}.nf .nfi{font-size:28px;opacity:.6}.nf b{display:block;font-size:16px;margin:4px 0 2px}.btn.goldb{border:1.5px solid var(--gold)}
 .ordc{cursor:pointer}.ordc .r{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ost{font-size:12px;border-radius:8px;padding:2px 8px;font-weight:700;vertical-align:middle}.ost.s1{background:#fff4d6;color:#7a5500}.ost.s2{background:#e6f2ea;color:#1e5d3a}.ost.s3{background:#e6eef9;color:#1c4a86}.ost.s0{background:#f0f2f5;color:#6b7686}
 .btn.gold{background:#c9a227;color:#14243a}
@@ -135,7 +136,7 @@ input[type=checkbox]{min-height:0}
 .tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tile.dark{background:var(--pri);color:#fff}.tile.dark .ic{background:var(--gold)}.tile.dark::after{color:var(--gold)}
 .tile.accent{border:0;background:#fff}
-.hero{background:var(--pri);color:#fff;margin:-12px -12px 4px;padding:6px 16px 18px;display:flex;flex-direction:column;gap:14px}
+.hero{background:var(--pri);color:#fff;margin:-12px -12px 4px;padding:2px 16px 14px;display:flex;flex-direction:column;gap:10px;position:sticky;top:52px;z-index:4}
 .hero .brand{display:flex;align-items:center;gap:10px}.hero .brand small{display:block;font-size:12px;color:#aebbd0;font-weight:400}
 .hero .srch{display:flex;gap:8px}.hero .srch input{min-height:50px;border:0;font-size:15px}
 .resume{display:flex;align-items:center;gap:12px;background:#fff8e1;border:1px solid #ecd58a;border-radius:14px;padding:12px 14px;cursor:pointer;margin-top:12px}
@@ -818,7 +819,7 @@ async function screenHome() {
   if (!baseUrl()) { stack.length = 0; return go(screenSettings, false); }
   const D = DOCS;
   const docTile = (k, sub, cls) => '<div class="tile' + (cls ? ' ' + cls : '') + '" data-k="' + k + '"><span class="ic" style="background:' + TONE[k][0] + '">' + ICO(IC[k], TONE[k][1]) + '</span><span class="tx"><b>' + D[k].title + '</b>' + (sub ? '<br><span class="muted" style="font-size:12px">' + sub + '</span>' : '') + '</span></div>';
-  const mini = (k, ic, t) => '<div class="tile mini" data-k="' + k + '"><span class="ic">' + ICO(IC[ic], '#14243a') + '</span><b>' + t + '</b></div>';
+  const mini = (k, ic, t) => '<div class="tile mini" data-k="' + k + '"><span class="ic">' + ICO(IC[ic], TONE[k] ? TONE[k][1] : '#14243a') + '</span><b>' + t + '</b></div>';
   const stockName = ((REF.stock || LS.get('ref_stock', []) || [])[0] || {}).name || '';
   const last = LS.get('lastdoc', null);
   const fc = LS.get('fin_home', null);
@@ -827,12 +828,12 @@ async function screenHome() {
     '<div class="srch"><input id="hq" placeholder="Mahsulot: nom, kod yoki shtrix…" autocomplete="off" enterkeyhint="search"><button class="cam" id="hcam" aria-label="Skanerlash">' + ICO(IC.scan, '#14243a', 24) + '</button></div></div>' +
     (last && DOCS[last.kind] ? '<div class="resume" id="resume">' + ICO(IC.clock, '#8a6d0b') + '<div class="tx"><b>Davom ettirish: ' + esc(DOCS[last.kind].title + ' ' + (last.doc.code || '№' + last.doc.id)) + '</b><small>' + esc(DOCS[last.kind].who(last.doc) || '') + '</small></div><span style="font-size:22px;color:#8a6d0b">›</span></div>' : '') +
     '<div class="sect">Ombor hujjatlari</div><div class="tiles">' +
-    docTile('purchase', 'Ta\'minotchidan') + docTile('returns', 'Ta\'minotchiga') + docTile('wholesale', 'Sotuv (optom)') + docTile('movement', 'Omborlararo') + docTile('inventory', '', 'row1') + '</div>' +
+    docTile('purchase', 'Ta\'minotchidan') + docTile('returns', 'Ta\'minotchiga') + '</div><div class="tiles three" style="margin-top:10px">' + mini('wholesale', 'wholesale', 'Jo\'natish') + mini('movement', 'movement', 'Ko\'chirish') + mini('inventory', 'inventory', 'Inventarizatsiya') + '</div>' +
     '<div class="sect">Savdo</div><div class="tiles">' + docTile('orders', 'Telegram, telefon, yetkazish', 'row1') + '</div>' +
-    '<div class="sect">Mahsulotlar</div><div class="tiles three">' + mini('lookup', 'search', 'Ma\'lumot') + mini('newitem', 'plus', 'Yangi mahsulot') + mini('barcode', 'barcode', 'Shtrix kodlar') + '</div>' +
-    '<div class="sect">Ma\'lumotnoma</div><div class="tiles"><div class="tile mini" data-k="rc"><span class="ic">' + ICO(IC.users, '#14243a') + '</span><b>Mijozlar</b></div><div class="tile mini" data-k="rp"><span class="ic">' + ICO(IC.building, '#14243a') + '</span><b>Ta\'minotchilar</b></div></div>' +
+    '<div class="sect">Ma\'lumotnoma</div><div class="tiles three">' + mini('rc', 'users', 'Mijozlar') + mini('rp', 'building', 'Ta\'minotchilar') + mini('newitem', 'plus', 'Yangi mahsulot') + '</div>' +
     (CFG.fin ? '<div class="tiles" style="margin-top:14px"><div class="tile dark row1" data-k="fin"><span class="ic">' + ICO(IC.wallet, '#14243a') + '</span><span class="tx"><b>Moliya</b><br><span style="font-size:12px;color:#aebbd0">' + (fc ? 'Hisoblarda: ' + fmt(fc.total, 0) + ' so\'m' : 'Qarzlar, to\'lovlar, hisoblar') + '</span></span></div></div>' : '');
   // Bosh ekrandagi qidiruv: natija «Mahsulot ma'lumoti» ekranida ochiladi
+  const hdr = document.querySelector('header'); if (hdr) $('.hero').style.top = hdr.offsetHeight + 'px';
   if (!stockName) ref('stock').then(l => { const el = document.querySelector('.hero .brand small'); if (el && l[0]) el.textContent = l[0].name; }).catch(() => {});
   const lookupWith = async term => { await go(screenLookup); if (term && scanHandler) scanHandler(term); };
   $('#hq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (v) lookupWith(v); } });
@@ -1036,7 +1037,7 @@ function screenOrderNew() {
     $('#view').innerHTML = '<div class="card">' +
       '<label>Manba</label>' + chip('ofrom', froms, last.from_id || froms[0].id) +
       '<label>Mijoz</label><div id="ocust"></div>' +
-      '<div id="omanual" style="display:none"><label>Mijoz ismi</label><input id="oname" placeholder="Masalan: Malika opa" autocomplete="off"></div>' +
+      '<div id="omanual" style="display:none"><label>Mijoz ismi</label><input id="oname" placeholder="Bo\'sh qolsa — «Mijoz»" autocomplete="off"></div>' +
       '<div id="ocardw" style="display:none"><label>Karta</label><select id="ocard"></select></div>' +
       '<label>Telefon <span class="muted" id="ophl"></span></label><input id="ophone" inputmode="tel" placeholder="+998 __ ___ __ __" value="+998 ">' +
       (types.length ? '<label>Qanday oladi</label>' + chip('otype', types, last.type_id || types[0].id) : '') +
@@ -1048,12 +1049,12 @@ function screenOrderNew() {
       '</div><button class="btn" id="create">Davom etish → tovarlar</button>';
     const sel = id => { const c = $('#' + id + ' .mvchip.on'); return c ? +c.dataset.id : null; };
     // Mijoz: REGOS bazasidan tanlanadi (telefon/manzil qulflanadi) yoki qo'lda
-    let cust = null, manual = false, cards = [];
+    let cust = null, manual = true, cards = [];
     const drawCust = async () => {
       const box = $('#ocust'), ph = $('#ophone'), ad = $('#oaddr');
       if (cust) {
         box.innerHTML = '<div class="custpick"><span class="av">' + esc((custName(cust) || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()) + '</span><span class="tx"><b>' + esc(custName(cust)) + '</b><small>REGOS bazasidan</small></span><button type="button" class="x" aria-label="Olib tashlash">✕</button></div>';
-        box.querySelector('.x').onclick = () => { cust = null; manual = false; ph.value = '+998 '; ad.value = ''; drawCust(); };
+        box.querySelector('.x').onclick = () => { cust = null; manual = true; ph.value = '+998 '; ad.value = ''; drawCust(); };
         ph.value = custPhone(cust); ph.readOnly = true; $('#ophl').textContent = '🔒 mijoz kartochkasidan';
         if (cust.address) { ad.value = cust.address; ad.readOnly = true; } else { ad.readOnly = false; }
         $('#omanual').style.display = 'none';
@@ -1065,17 +1066,15 @@ function screenOrderNew() {
         box.querySelector('#ocpick').onclick = async () => { const c = await pickCustomer(true); if (c === 'manual') { manual = true; } else if (c) { cust = c; manual = false; } drawCust(); };
         ph.readOnly = false; ad.readOnly = false; $('#ophl').textContent = '';
         $('#omanual').style.display = manual ? '' : 'none'; $('#ocardw').style.display = 'none';
-        if (manual) $('#oname').focus();
       }
     };
     drawCust();
     const syncDel = () => { const t = types.find(x => x.id === sel('otype')); $('#odel').style.display = !types.length || ordIsDelivery(t) ? '' : 'none'; };
     ['ofrom', 'otype'].forEach(id => { const el = $('#' + id); if (el) el.querySelectorAll('.mvchip').forEach(b => b.onclick = () => { el.querySelectorAll('.mvchip').forEach(x => x.classList.toggle('on', x === b)); syncDel(); }); });
     syncDel();
-    const dt = new Date(Date.now() + 2 * 3600e3); dt.setMinutes(0, 0, 0); $('#odate').value = new Date(dt - dt.getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
+    const dt = new Date(); dt.setSeconds(0, 0); $('#odate').value = new Date(dt - dt.getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
     $('#create').onclick = e => busy(e.currentTarget, async () => {
-      const name = cust ? '' : $('#oname').value.trim(), phone = $('#ophone').value.replace(/\s+/g, ' ').trim(), note = $('#onote').value.trim();
-      if (!cust && !name && phone.replace(/\D/g, '').length < 9) throw new Error('Mijozni tanlang yoki ism/telefon kiriting');
+      const name = cust ? '' : ($('#oname').value.trim() || 'Mijoz'), phone = $('#ophone').value.replace(/\s+/g, ' ').trim(), note = $('#onote').value.trim();
       const stock_id = $('#ostock') ? +$('#ostock').value : (stocks[0] || {}).id;
       const body = { date: today(), from_id: sel('ofrom'), price_type_id: +$('#opt').value, stock_id };
       if (phone.replace(/\D/g, '').length >= 9) body.phone = phone;
@@ -1630,7 +1629,15 @@ async function screenLookup() {
   };
   setScan(term => busy(null, async () => {
     const r = await resolveItem(term, $('#ls').value, $('#lp').value);
-    if (!r.item) { $('#lres').innerHTML = '<div class="card empty">«' + esc(r.marking ? r.marking.ean : term) + '» topilmadi' + (r.marking ? ' (markirovkadan olingan shtrix kod)' : '') + '</div>'; beep(false); return; }
+    if (!r.item) {
+      const code = r.marking ? r.marking.ean : term, isCode = /^\S*\d{6,}\S*$/.test(code) && !/\s/.test(code);
+      $('#lres').innerHTML = '<div class="card nf"><div class="nfi">🔍</div><b>Mahsulot topilmadi</b><div class="muted">«' + esc(code) + '» bo\'yicha hech narsa yo\'q' + (r.marking ? ' (markirovkadan olingan shtrix kod)' : '') + '</div>' +
+        '<button class="btn" id="nfnew" style="margin-top:12px">＋ Yangi mahsulot yaratish</button>' + (isCode ? '<button class="btn sec goldb" id="nfatt" style="margin-top:8px">🔗 Shtrix kodni mahsulotga biriktirish</button>' : '') + '</div>';
+      beep(false);
+      $('#nfnew').onclick = async () => { const x = await newItemSheet(isCode ? { barcode: code } : { name: code }); if (x && scanHandler) scanHandler(isCode ? code : (x.item ? x.item.code : code)); };
+      if ($('#nfatt')) $('#nfatt').onclick = async () => { const x = await attachFlow(code, $('#ls').value, $('#lp').value); if (x && scanHandler) scanHandler(code); };
+      return;
+    }
     beep(true);
     const show = (x, bcs, live, lc, localImg) => {
     const it = x.item, q = x.quantity || {};
