@@ -75,6 +75,8 @@ input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
 .pinkeys button:active{background:#d9dee6}.pinkeys button.ghost{background:transparent;font-size:15px;font-weight:500}
 .pinforgot{margin-top:14px;background:none;border:0;color:#5b6b80;font-size:14px;text-decoration:underline;cursor:pointer}.pinforgot[hidden]{display:none}
 .paychk{display:flex!important;gap:10px;align-items:center;margin-top:14px;font-weight:700;font-size:16px}.paychk input{width:22px;height:22px;accent-color:#1e7d4f}
+.custpick{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #1e7d4f;border-radius:12px;padding:8px 10px}.custpick .av{width:34px;height:34px;border-radius:50%;background:#e6f2ea;color:#1e5d3a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}.custpick .tx{flex:1;min-width:0}.custpick small{display:block;color:#6b7686;font-size:12px}.custpick .x{background:none;border:0;font-size:18px;color:#8a95a5;cursor:pointer;padding:4px 8px}
+#ophone[readonly],#oaddr[readonly]{background:#eef1f5;color:#4b5a6e}
 .ordc{cursor:pointer}.ordc .r{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ost{font-size:12px;border-radius:8px;padding:2px 8px;font-weight:700;vertical-align:middle}.ost.s1{background:#fff4d6;color:#7a5500}.ost.s2{background:#e6f2ea;color:#1e5d3a}.ost.s3{background:#e6eef9;color:#1c4a86}.ost.s0{background:#f0f2f5;color:#6b7686}
 .btn.gold{background:#c9a227;color:#14243a}
@@ -425,7 +427,9 @@ const DOCS = {
 
 // ---------- Chakana buyurtmalar: yordamchilar ----------
 // Mijoz ismi izohning birinchi qatorida saqlanadi: "👤 Ism"
-function ordName(d) { const m = String(d.description || '').match(/^👤\s*([^\n]*)/); return (d.customer && d.customer.name) || (m ? m[1].trim() : ''); }
+function ordName(d) { const m = String(d.description || '').match(/^👤\s*([^\n]*)/); return (d.customer && (d.customer.name || custName(d.customer))) || (m ? m[1].trim() : ''); }
+function custName(c) { return c ? ([c.last_name, c.first_name, c.middle_name].filter(Boolean).join(' ').trim() || c.name || '') : ''; }
+function custPhone(c) { return (c && (c.main_phone || String(c.phones || '').split(/[,;]/)[0])) || ''; }
 function ordNote(d) { return String(d.description || '').replace(/^👤[^\n]*\n?/, '').trim(); }
 function ordWho(d) { return [ordName(d), d.phone].filter(Boolean).join(' · '); }
 function ordSt(d) {
@@ -801,7 +805,10 @@ const IC = {
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/>',
   wallet: '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 12h2M2 10h20"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  orders: '<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/>'
+  orders: '<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5"/>',
+  building: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/>',
+  book: '<path d="M4 4h10a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4V4z"/><path d="M8 20a4 4 0 0 1-4-4"/>'
 };
 const TONE = { purchase: ['#e6f2ea', '#1e7d4f'], returns: ['#fdeedd', '#c25e00'], wholesale: ['#e7eef8', '#2f5180'], movement: ['#eeeaf8', '#5b46a8'], inventory: ['#f0f2f5', '#14243a'], orders: ['#fbf3dc', '#8a6d0b'] };
 const LOGO = '<svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#1f3557"/><polygon points="48,20 76,33 48,46 20,33" fill="#e8edf3"/><polygon points="20,33 48,46 48,80 20,67" fill="#c5cfdb"/><polygon points="48,46 76,33 76,67 48,80" fill="#9aa9bc"/><path d="M26 57l7 7 10-14" fill="none" stroke="#14243a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="82" cy="18" r="6" fill="#c9a227"/></svg>';
@@ -823,6 +830,7 @@ async function screenHome() {
     docTile('purchase', 'Ta\'minotchidan') + docTile('returns', 'Ta\'minotchiga') + docTile('wholesale', 'Sotuv (optom)') + docTile('movement', 'Omborlararo') + docTile('inventory', '', 'row1') + '</div>' +
     '<div class="sect">Savdo</div><div class="tiles">' + docTile('orders', 'Telegram, telefon, yetkazish', 'row1') + '</div>' +
     '<div class="sect">Mahsulotlar</div><div class="tiles three">' + mini('lookup', 'search', 'Ma\'lumot') + mini('newitem', 'plus', 'Yangi mahsulot') + mini('barcode', 'barcode', 'Shtrix kodlar') + '</div>' +
+    '<div class="sect">Ma\'lumotnoma</div><div class="tiles"><div class="tile mini" data-k="rc"><span class="ic">' + ICO(IC.users, '#14243a') + '</span><b>Mijozlar</b></div><div class="tile mini" data-k="rp"><span class="ic">' + ICO(IC.building, '#14243a') + '</span><b>Ta\'minotchilar</b></div></div>' +
     (CFG.fin ? '<div class="tiles" style="margin-top:14px"><div class="tile dark row1" data-k="fin"><span class="ic">' + ICO(IC.wallet, '#14243a') + '</span><span class="tx"><b>Moliya</b><br><span style="font-size:12px;color:#aebbd0">' + (fc ? 'Hisoblarda: ' + fmt(fc.total, 0) + ' so\'m' : 'Qarzlar, to\'lovlar, hisoblar') + '</span></span></div></div>' : '');
   // Bosh ekrandagi qidiruv: natija «Mahsulot ma'lumoti» ekranida ochiladi
   if (!stockName) ref('stock').then(l => { const el = document.querySelector('.hero .brand small'); if (el && l[0]) el.textContent = l[0].name; }).catch(() => {});
@@ -832,7 +840,7 @@ async function screenHome() {
   if ($('#resume')) $('#resume').onclick = async () => { await go(screenDocList(last.kind)); go(screenDoc(last.kind, last.doc)); };
   $('#view').querySelectorAll('.tile').forEach(t => t.onclick = () => {
     const k = t.dataset.k;
-    if (k === 'fin') go(screenFin); else if (k === 'newitem') newItemSheet(); else if (k === 'barcode') go(screenBarcodes()); else if (k === 'lookup') go(screenLookup); else go(screenDocList(k));
+    if (k === 'rc') go(screenCustomers); else if (k === 'rp') go(screenPartners); else if (k === 'fin') go(screenFin); else if (k === 'newitem') newItemSheet(); else if (k === 'barcode') go(screenBarcodes()); else if (k === 'lookup') go(screenLookup); else go(screenDocList(k));
   });
 }
 
@@ -1027,8 +1035,10 @@ function screenOrderNew() {
     if (!froms.length) { $('#view').innerHTML = '<div class="card">⚠️ REGOS\'da «Buyurtma manbalari» (Источники заказов) yo\'q. Avval REGOS: Store Management\'da kamida bittasini yarating (masalan, «Telegram», «Telefon»).</div>'; return; }
     $('#view').innerHTML = '<div class="card">' +
       '<label>Manba</label>' + chip('ofrom', froms, last.from_id || froms[0].id) +
-      '<label>Mijoz ismi</label><input id="oname" placeholder="Masalan: Malika opa" autocomplete="off">' +
-      '<label>Telefon</label><input id="ophone" inputmode="tel" placeholder="+998 __ ___ __ __" value="+998 ">' +
+      '<label>Mijoz</label><div id="ocust"></div>' +
+      '<div id="omanual" style="display:none"><label>Mijoz ismi</label><input id="oname" placeholder="Masalan: Malika opa" autocomplete="off"></div>' +
+      '<div id="ocardw" style="display:none"><label>Karta</label><select id="ocard"></select></div>' +
+      '<label>Telefon <span class="muted" id="ophl"></span></label><input id="ophone" inputmode="tel" placeholder="+998 __ ___ __ __" value="+998 ">' +
       (types.length ? '<label>Qanday oladi</label>' + chip('otype', types, last.type_id || types[0].id) : '') +
       '<div id="odel"><label>Manzil</label><input id="oaddr" placeholder="Ko\'cha, uy…">' +
       '<label>Vaqt</label><input id="odate" type="datetime-local"></div>' +
@@ -1037,33 +1047,181 @@ function screenOrderNew() {
       '<label>Narx turi</label><select id="opt">' + pts.map(x => '<option value="' + x.id + '"' + (x.id === retail ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select>' +
       '</div><button class="btn" id="create">Davom etish → tovarlar</button>';
     const sel = id => { const c = $('#' + id + ' .mvchip.on'); return c ? +c.dataset.id : null; };
+    // Mijoz: REGOS bazasidan tanlanadi (telefon/manzil qulflanadi) yoki qo'lda
+    let cust = null, manual = false, cards = [];
+    const drawCust = async () => {
+      const box = $('#ocust'), ph = $('#ophone'), ad = $('#oaddr');
+      if (cust) {
+        box.innerHTML = '<div class="custpick"><span class="av">' + esc((custName(cust) || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()) + '</span><span class="tx"><b>' + esc(custName(cust)) + '</b><small>REGOS bazasidan</small></span><button type="button" class="x" aria-label="Olib tashlash">✕</button></div>';
+        box.querySelector('.x').onclick = () => { cust = null; manual = false; ph.value = '+998 '; ad.value = ''; drawCust(); };
+        ph.value = custPhone(cust); ph.readOnly = true; $('#ophl').textContent = '🔒 mijoz kartochkasidan';
+        if (cust.address) { ad.value = cust.address; ad.readOnly = true; } else { ad.readOnly = false; }
+        $('#omanual').style.display = 'none';
+        $('#ocardw').style.display = 'none'; cards = [];
+        try { const j = await api('retailcard/get', { filters: [F('customer_id', cust.id)], limit: 20 }); cards = (j.result || []).filter(c => !c.deleted_mark && c.active !== false); } catch (e) {}
+        if (cards.length) { $('#ocard').innerHTML = cards.map(c => '<option value="' + c.id + '">💳 ' + esc(c.barcode || c.code || c.number || ('#' + c.id)) + '</option>').join('') + '<option value="">Kartasiz</option>'; $('#ocardw').style.display = ''; }
+      } else {
+        box.innerHTML = '<button type="button" class="btn sec" id="ocpick" style="margin:0">' + (manual ? '👥 Bazadan tanlash' : '👥 Mijozni tanlash yoki yaratish') + '</button>';
+        box.querySelector('#ocpick').onclick = async () => { const c = await pickCustomer(true); if (c === 'manual') { manual = true; } else if (c) { cust = c; manual = false; } drawCust(); };
+        ph.readOnly = false; ad.readOnly = false; $('#ophl').textContent = '';
+        $('#omanual').style.display = manual ? '' : 'none'; $('#ocardw').style.display = 'none';
+        if (manual) $('#oname').focus();
+      }
+    };
+    drawCust();
     const syncDel = () => { const t = types.find(x => x.id === sel('otype')); $('#odel').style.display = !types.length || ordIsDelivery(t) ? '' : 'none'; };
     ['ofrom', 'otype'].forEach(id => { const el = $('#' + id); if (el) el.querySelectorAll('.mvchip').forEach(b => b.onclick = () => { el.querySelectorAll('.mvchip').forEach(x => x.classList.toggle('on', x === b)); syncDel(); }); });
     syncDel();
     const dt = new Date(Date.now() + 2 * 3600e3); dt.setMinutes(0, 0, 0); $('#odate').value = new Date(dt - dt.getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
-    $('#oname').focus();
     $('#create').onclick = e => busy(e.currentTarget, async () => {
-      const name = $('#oname').value.trim(), phone = $('#ophone').value.replace(/\s+/g, ' ').trim(), note = $('#onote').value.trim();
-      if (!name && phone.replace(/\D/g, '').length < 9) throw new Error('Mijoz ismi yoki telefonini kiriting');
+      const name = cust ? '' : $('#oname').value.trim(), phone = $('#ophone').value.replace(/\s+/g, ' ').trim(), note = $('#onote').value.trim();
+      if (!cust && !name && phone.replace(/\D/g, '').length < 9) throw new Error('Mijozni tanlang yoki ism/telefon kiriting');
       const stock_id = $('#ostock') ? +$('#ostock').value : (stocks[0] || {}).id;
       const body = { date: today(), from_id: sel('ofrom'), price_type_id: +$('#opt').value, stock_id };
       if (phone.replace(/\D/g, '').length >= 9) body.phone = phone;
+      if (cust) { body.customer_id = cust.id; const cd = $('#ocard') && $('#ocardw').style.display !== 'none' ? +$('#ocard').value : 0; if (cd) body.card_id = cd; }
       const t = types.find(x => x.id === sel('otype'));
       if (t) body.delivery_type_id = t.id;
       if (!types.length || ordIsDelivery(t)) { const a = $('#oaddr').value.trim(); if (a) body.address = a; if ($('#odate').value) body.delivery_date = Math.floor(new Date($('#odate').value).getTime() / 1000); }
       body.description = ((name ? '👤 ' + name : '') + (note ? (name ? '\n' : '') + note : '')).slice(0, 300) || undefined;
       const j = await api('docorderdelivery/add', body);
       LS.set('last_orders', { from_id: body.from_id, type_id: body.delivery_type_id, stock_id, price_type_id: body.price_type_id });
-      const doc = { id: j.result.new_id, date: body.date, phone: body.phone, address: body.address, description: body.description, delivery_date: body.delivery_date,
+      const doc = { id: j.result.new_id, date: body.date, phone: body.phone, customer: cust || undefined, address: body.address, description: body.description, delivery_date: body.delivery_date,
         stock: stocks.find(x => x.id === stock_id), price_type: pts.find(x => x.id === body.price_type_id), from: froms.find(x => x.id === body.from_id), delivery_type: t, status: { name_var: 'New' } };
       toast('Buyurtma yaratildi', 'ok');
       await go(screenDoc('orders', doc), false);
     });
   };
 }
+// ---------- Ma'lumotnoma: mijozlar va ta'minotchilar ----------
+async function groupList(key, methods) {
+  if (REF[key]) return REF[key];
+  let err;
+  for (const m of methods) { try { const j = await api(m, { limit: 500, offset: 0 }); const l = (j.result || []).filter(x => !x.deleted_mark && !x.deleted && x.active !== false); REF[key] = l; return l; } catch (e) { err = e; } }
+  throw err || new Error('Guruhlar topilmadi');
+}
+const custGroups = () => groupList('custgroup', ['retailcustomergroup/get', 'customergroup/get']);
+const partGroups = () => groupList('partgroup', ['partnergroup/get']);
+function custRow(c) { return '<div class="it" data-id="' + c.id + '"><div class="main"><div class="t">' + esc(custName(c) || '—') + '</div><div class="s">' + esc([custPhone(c), c.address].filter(Boolean).join(' · ') || '—') + '</div></div></div>'; }
+function partRow(p) { return '<div class="it" data-id="' + p.id + '"><div class="main"><div class="t">' + esc(p.name || '—') + '</div><div class="s">' + esc([p.inn ? 'STIR ' + p.inn : '', p.phones, p.boss_name].filter(Boolean).join(' · ') || '—') + '</div></div></div>'; }
+async function searchCust(q) {
+  const j = await api('retailcustomer/get', { search: q || undefined, filters: [F('deleted_mark', false)], limit: 30 });
+  let l = j.result || [];
+  // Karta raqami bo'yicha ham qidiramiz
+  if (q && /^\d{6,}$/.test(q.replace(/\s/g, ''))) { try { const c = await api('retailcard/get', { search: q, limit: 10 }); for (const k of (c.result || [])) { const cu = k.customer || (k.customer_id ? { id: k.customer_id, first_name: k.first_name, last_name: k.last_name, main_phone: k.main_phone, address: k.address } : null); if (cu && !l.some(x => x.id === cu.id)) l.push(cu); } } catch (e) {} }
+  return l;
+}
+// Mijoz tanlash. allowManual — «Mijozsiz davom etish» tugmasi. Qaytaradi: mijoz | 'manual' | null
+function pickCustomer(allowManual) {
+  return new Promise(res => {
+    const m = sheet('<h3>Mijozni tanlang</h3><input id="csrch" placeholder="Ism, telefon yoki karta…" autocomplete="off"><div class="list" id="clist" style="margin-top:8px"></div>' +
+      '<button class="btn gold" id="cnew" style="margin-top:10px">＋ Yangi mijoz</button>' + (allowManual ? '<button class="btn sec" id="cman" style="margin-top:8px">Mijozsiz davom etish (qo\'lda)</button>' : '') + '<button class="btn sec" id="ccl" style="margin-top:8px">Bekor qilish</button>');
+    let t, list = [];
+    const run = async () => {
+      try { list = await searchCust($('#csrch').value.trim());
+        $('#clist').innerHTML = list.map(custRow).join('') || '<div class="empty">Topilmadi</div>';
+        $('#clist').querySelectorAll('.it').forEach(el => el.onclick = () => { m.remove(); res(list.find(x => x.id === +el.dataset.id)); });
+      } catch (e) { $('#clist').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+    };
+    $('#csrch').oninput = () => { clearTimeout(t); t = setTimeout(run, 350); };
+    $('#cnew').onclick = async () => { const c = await newCustomerSheet($('#csrch').value.trim()); if (c) { m.remove(); res(c); } };
+    if ($('#cman')) $('#cman').onclick = () => { m.remove(); res('manual'); };
+    $('#ccl').onclick = () => { m.remove(); res(null); };
+    $('#csrch').focus(); run();
+  });
+}
+function newCustomerSheet(pre) {
+  return new Promise(async res => {
+    let groups = []; try { groups = await custGroups(); } catch (e) { toast('Mijoz guruhlarini olib bo\'lmadi: ' + e.message, 'bad'); }
+    const isPhone = /^[+\d\s()-]{7,}$/.test(pre || '');
+    const lg = LS.get('last_custgroup', null);
+    const m = sheet('<h3>Yangi mijoz</h3>' +
+      '<label>Ism *</label><input id="nc_f" value="' + esc(isPhone ? '' : (pre || '')) + '" autocomplete="off">' +
+      '<label>Familiya</label><input id="nc_l" autocomplete="off">' +
+      '<label>Telefon</label><input id="nc_p" inputmode="tel" value="' + esc(isPhone ? pre : '+998 ') + '">' +
+      '<label>Manzil</label><input id="nc_a">' +
+      '<label>Guruh *</label><select id="nc_g">' + groups.map(g => '<option value="' + g.id + '"' + (g.id === lg ? ' selected' : '') + '>' + esc(g.name) + '</option>').join('') + '</select>' +
+      '<div class="row" style="margin-top:14px"><button class="btn sec" data-a="0">Bekor</button><button class="btn" data-a="1">Saqlash</button></div>');
+    const v = id => m.querySelector(id).value.trim();
+    m.querySelector('#nc_f').focus();
+    m.querySelector('[data-a="0"]').onclick = () => { m.remove(); res(null); };
+    m.querySelector('[data-a="1"]').onclick = e => busy(e.currentTarget, async () => {
+      if (!v('#nc_f')) throw new Error('Ismni kiriting');
+      if (!v('#nc_g')) throw new Error('Guruhni tanlang');
+      const body = { group_id: +v('#nc_g'), first_name: v('#nc_f') };
+      if (v('#nc_l')) body.last_name = v('#nc_l');
+      if (v('#nc_p').replace(/\D/g, '').length >= 9) body.main_phone = v('#nc_p');
+      if (v('#nc_a')) body.address = v('#nc_a');
+      const j = await api('retailcustomer/add', body);
+      LS.set('last_custgroup', body.group_id);
+      let c = Object.assign({ id: j.result.new_id }, body);
+      try { const g = await api('retailcustomer/get', { filters: [F('id', c.id)], limit: 1 }); if (g.result && g.result[0]) c = g.result[0]; } catch (e) {}
+      toast('Mijoz qo\'shildi: ' + custName(c), 'ok'); m.remove(); res(c);
+    });
+  });
+}
+function newPartnerSheet(pre) {
+  return new Promise(async res => {
+    let groups = []; try { groups = await partGroups(); } catch (e) { toast('Kontragent guruhlarini olib bo\'lmadi: ' + e.message, 'bad'); }
+    const lg = LS.get('last_partgroup', null);
+    const m = sheet('<h3>Yangi ta\'minotchi</h3>' +
+      '<label>Nomi *</label><input id="np_n" value="' + esc(pre || '') + '" autocomplete="off">' +
+      '<label>Turi *</label><div class="mvchips" id="np_t"><button type="button" class="mvchip on" data-v="Legal">Yuridik shaxs</button><button type="button" class="mvchip" data-v="Natural">Jismoniy shaxs</button></div>' +
+      '<label>Guruh *</label><select id="np_g">' + groups.map(g => '<option value="' + g.id + '"' + (g.id === lg ? ' selected' : '') + '>' + esc(g.name) + '</option>').join('') + '</select>' +
+      '<label>STIR (INN)</label><input id="np_i" inputmode="numeric">' +
+      '<label>Mas\'ul shaxs</label><input id="np_b">' +
+      '<label>Telefon</label><input id="np_p" inputmode="tel" value="+998 ">' +
+      '<label>Manzil</label><input id="np_a">' +
+      '<div class="row" style="margin-top:14px"><button class="btn sec" data-a="0">Bekor</button><button class="btn" data-a="1">Saqlash</button></div>');
+    const v = id => m.querySelector(id).value.trim();
+    m.querySelectorAll('#np_t .mvchip').forEach(b => b.onclick = () => m.querySelectorAll('#np_t .mvchip').forEach(x => x.classList.toggle('on', x === b)));
+    m.querySelector('#np_n').focus();
+    m.querySelector('[data-a="0"]').onclick = () => { m.remove(); res(null); };
+    m.querySelector('[data-a="1"]').onclick = e => busy(e.currentTarget, async () => {
+      if (!v('#np_n')) throw new Error('Nomini kiriting');
+      if (!v('#np_g')) throw new Error('Guruhni tanlang');
+      const body = { group_id: +v('#np_g'), legal_status: m.querySelector('#np_t .mvchip.on').dataset.v, name: v('#np_n') };
+      if (v('#np_i')) body.inn = v('#np_i').replace(/\s/g, '');
+      if (v('#np_b')) body.boss_name = v('#np_b');
+      if (v('#np_p').replace(/\D/g, '').length >= 9) body.phones = v('#np_p');
+      if (v('#np_a')) body.address = v('#np_a');
+      const j = await api('partner/add', body);
+      LS.set('last_partgroup', body.group_id);
+      const p = Object.assign({ id: j.result.new_id }, body);
+      toast('Ta\'minotchi qo\'shildi: ' + p.name, 'ok'); m.remove(); res(p);
+    });
+  });
+}
+function infoSheet(title, rows) {
+  const m = sheet('<h3>' + esc(title) + '</h3><div class="kv">' + rows.filter(r => r[1]).map(r => '<div><b>' + esc(r[0]) + ':</b></div><div>' + esc(r[1]) + '</div>').join('') + '</div><button class="btn sec" style="margin-top:12px">Yopish</button>');
+  m.querySelector('.btn').onclick = () => m.remove();
+}
+async function screenRefs() {
+  setTitle('Ma\'lumotnoma');
+  $('#view').innerHTML = '<div class="tiles"><div class="tile row1" data-k="c"><span class="ic" style="background:#fbf3dc">' + ICO(IC.users, '#8a6d0b') + '</span><span class="tx"><b>Mijozlar</b><br><span class="muted" style="font-size:12px">Chakana xaridorlar va kartalar</span></span></div>' +
+    '<div class="tile row1" data-k="p"><span class="ic" style="background:#e7eef8">' + ICO(IC.building, '#2f5180') + '</span><span class="tx"><b>Ta\'minotchilar</b><br><span class="muted" style="font-size:12px">Kontragentlar (yetkazib beruvchilar)</span></span></div></div>';
+  $('#view').querySelectorAll('.tile').forEach(t => t.onclick = () => go(t.dataset.k === 'c' ? screenCustomers : screenPartners));
+}
+function refListScreen(title, newLabel, searchFn, rowFn, onNew, onOpen, ph) {
+  return async function () {
+    setTitle(title);
+    $('#view').innerHTML = '<button class="btn gold" id="rnew">' + newLabel + '</button><input id="rq" placeholder="' + ph + '" autocomplete="off" style="margin-top:10px"><div class="card list" id="rl" style="margin-top:10px"><div class="empty">Yuklanmoqda…</div></div>';
+    let t, list = [];
+    const run = async () => { try { list = await searchFn($('#rq').value.trim()); $('#rl').innerHTML = list.map(rowFn).join('') || '<div class="empty">Topilmadi</div>'; $('#rl').querySelectorAll('.it').forEach(el => el.onclick = () => onOpen(list.find(x => x.id === +el.dataset.id))); } catch (e) { $('#rl').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; } };
+    $('#rq').oninput = () => { clearTimeout(t); t = setTimeout(run, 350); };
+    $('#rnew').onclick = async () => { const x = await onNew($('#rq').value.trim()); if (x) { $('#rq').value = ''; run(); } };
+    run();
+  };
+}
+const screenCustomers = refListScreen('Mijozlar', '＋ Yangi mijoz', searchCust, custRow, newCustomerSheet,
+  c => infoSheet(custName(c) || 'Mijoz', [['Telefon', custPhone(c)], ['Qo\'shimcha tel.', c.phones && c.phones !== c.main_phone ? c.phones : ''], ['Manzil', c.address], ['Guruh', c.group && c.group.name], ['Qarz', +c.debt ? fmt(c.debt, 0) + ' so\'m' : ''], ['Izoh', c.description]]), 'Ism, telefon yoki karta…');
+const screenPartners = refListScreen('Ta\'minotchilar', '＋ Yangi ta\'minotchi',
+  async q => { const j = await api('partner/get', { search: q || undefined, filters: [F('deleted_mark', false)], limit: 50 }); return j.result || []; }, partRow, newPartnerSheet,
+  p => infoSheet(p.name || 'Kontragent', [['To\'liq nomi', p.fullname], ['STIR', p.inn], ['Mas\'ul shaxs', p.boss_name], ['Telefon', p.phones], ['Manzil', p.address], ['Guruh', p.group && p.group.name], ['Izoh', p.description]]), 'Nomi yoki STIR…');
 function pickPartner() {
   return new Promise(res => {
-    const m = sheet('<h3>Kontragent</h3><input id="psrch" placeholder="Nomi yoki INN…" autocomplete="off"><div class="list" id="plist" style="margin-top:8px"></div><button class="btn sec" style="margin-top:10px">Bekor qilish</button>');
+    const m = sheet('<h3>Kontragent</h3><input id="psrch" placeholder="Nomi yoki INN…" autocomplete="off"><div class="list" id="plist" style="margin-top:8px"></div><button class="btn gold" id="pnew" style="margin-top:10px">＋ Yangi ta\'minotchi</button><button class="btn sec" id="pcl" style="margin-top:8px">Bekor qilish</button>');
+    m.querySelector('#pnew').onclick = async () => { const p = await newPartnerSheet($('#psrch').value.trim()); if (p) { m.remove(); res(p); } };
     let t, list = [];
     const run = async () => {
       try {
@@ -1074,7 +1232,7 @@ function pickPartner() {
       } catch (e) { $('#plist').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
     };
     $('#psrch').oninput = () => { clearTimeout(t); t = setTimeout(run, 350); };
-    m.querySelector('.btn').onclick = () => { m.remove(); res(null); };
+    m.querySelector('#pcl').onclick = () => { m.remove(); res(null); };
     $('#psrch').focus(); run();
   });
 }
