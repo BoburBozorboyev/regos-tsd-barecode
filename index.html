@@ -75,6 +75,9 @@ input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
 .pinkeys button:active{background:#d9dee6}.pinkeys button.ghost{background:transparent;font-size:15px;font-weight:500}
 .pinforgot{margin-top:14px;background:none;border:0;color:#5b6b80;font-size:14px;text-decoration:underline;cursor:pointer}.pinforgot[hidden]{display:none}
 .paychk{display:flex!important;gap:10px;align-items:center;margin-top:14px;font-weight:700;font-size:16px}.paychk input{width:22px;height:22px;accent-color:#1e7d4f}
+.ordc{cursor:pointer}.ordc .r{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ost{font-size:12px;border-radius:8px;padding:2px 8px;font-weight:700;vertical-align:middle}.ost.s1{background:#fff4d6;color:#7a5500}.ost.s2{background:#e6f2ea;color:#1e5d3a}.ost.s3{background:#e6eef9;color:#1c4a86}.ost.s0{background:#f0f2f5;color:#6b7686}
+.btn.gold{background:#c9a227;color:#14243a}
 .mvhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.mvhd b{font-size:17px}
 .mvchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .mvchip{border:1px solid #d5dbe3!important;border-radius:16px;padding:6px 12px;font-size:13px;background:#fff!important;color:#14243a!important;cursor:pointer;box-shadow:none!important}
@@ -404,6 +407,13 @@ const DOCS = {
     lineFields: ['quantity', 'cost'],
     header: ['partner', 'stock', 'currency', 'vat', 'reason']
   },
+  orders: {
+    title: 'Buyurtmalar', one: 'Buyurtma', long: 'Chakana buyurtmalar', icon: '🛍️',
+    doc: 'docorderdelivery', op: 'orderdeliveryoperation', finish: 'approve', finishText: '✓ Tasdiqlash — kassaga',
+    stockOf: d => d.stock && d.stock.id, who: d => ordWho(d), where: d => (d.from && d.from.name) || '',
+    lineFields: ['quantity', 'price'],
+    header: ['order']
+  },
   inventory: {
     title: 'Inventarizatsiya', wide: true, long: 'Inventarizatsiya (sanoq)', icon: '📋',
     doc: 'docinventory', op: 'inventoryoperation', finish: 'close', finishText: 'Inventarizatsiyani yopish',
@@ -412,6 +422,24 @@ const DOCS = {
     header: ['stock', 'pricetype', 'full']
   }
 };
+
+// ---------- Chakana buyurtmalar: yordamchilar ----------
+// Mijoz ismi izohning birinchi qatorida saqlanadi: "👤 Ism"
+function ordName(d) { const m = String(d.description || '').match(/^👤\s*([^\n]*)/); return (d.customer && d.customer.name) || (m ? m[1].trim() : ''); }
+function ordNote(d) { return String(d.description || '').replace(/^👤[^\n]*\n?/, '').trim(); }
+function ordWho(d) { return [ordName(d), d.phone].filter(Boolean).join(' · '); }
+function ordSt(d) {
+  const s = d.status || {}, v = String(s.name_var || '').toLowerCase() + ' ' + String(s.name || '').toLowerCase();
+  if (/return|возврат/.test(v)) return 'return';
+  if (/cancel|отмен/.test(v)) return 'canceled';
+  if (/finish|заверш/.test(v)) return 'finished';
+  if (/pay|оплат/.test(v)) return 'paying';
+  if (/process|обработ/.test(v)) return 'processing';
+  if (/approv|утверж/.test(v)) return 'approved';
+  return 'new';
+}
+const ORD_ST = { new: ['Yangi', 's1'], approved: ['Tasdiqlangan', 's2'], processing: ['Jarayonda', 's2'], paying: ['To\'lanmoqda', 's3'], finished: ['Yakunlangan', 's3'], canceled: ['Bekor', 's0'], return: ['Qaytarish', 's0'] };
+const ordIsDelivery = t => t && !/самовывоз|olib|pickup|self/i.test(t.name || '');
 
 // ---------- Navigatsiya ----------
 const stack = [];
@@ -772,9 +800,10 @@ const IC = {
   barcode: '<path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M21 6v12"/>',
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/>',
   wallet: '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 12h2M2 10h20"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  orders: '<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/>'
 };
-const TONE = { purchase: ['#e6f2ea', '#1e7d4f'], returns: ['#fdeedd', '#c25e00'], wholesale: ['#e7eef8', '#2f5180'], movement: ['#eeeaf8', '#5b46a8'], inventory: ['#f0f2f5', '#14243a'] };
+const TONE = { purchase: ['#e6f2ea', '#1e7d4f'], returns: ['#fdeedd', '#c25e00'], wholesale: ['#e7eef8', '#2f5180'], movement: ['#eeeaf8', '#5b46a8'], inventory: ['#f0f2f5', '#14243a'], orders: ['#fbf3dc', '#8a6d0b'] };
 const LOGO = '<svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#1f3557"/><polygon points="48,20 76,33 48,46 20,33" fill="#e8edf3"/><polygon points="20,33 48,46 48,80 20,67" fill="#c5cfdb"/><polygon points="48,46 76,33 76,67 48,80" fill="#9aa9bc"/><path d="M26 57l7 7 10-14" fill="none" stroke="#14243a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="82" cy="18" r="6" fill="#c9a227"/></svg>';
 
 async function screenHome() {
@@ -792,6 +821,7 @@ async function screenHome() {
     (last && DOCS[last.kind] ? '<div class="resume" id="resume">' + ICO(IC.clock, '#8a6d0b') + '<div class="tx"><b>Davom ettirish: ' + esc(DOCS[last.kind].title + ' ' + (last.doc.code || '№' + last.doc.id)) + '</b><small>' + esc(DOCS[last.kind].who(last.doc) || '') + '</small></div><span style="font-size:22px;color:#8a6d0b">›</span></div>' : '') +
     '<div class="sect">Ombor hujjatlari</div><div class="tiles">' +
     docTile('purchase', 'Ta\'minotchidan') + docTile('returns', 'Ta\'minotchiga') + docTile('wholesale', 'Sotuv (optom)') + docTile('movement', 'Omborlararo') + docTile('inventory', '', 'row1') + '</div>' +
+    '<div class="sect">Savdo</div><div class="tiles">' + docTile('orders', 'Telegram, telefon, yetkazish', 'row1') + '</div>' +
     '<div class="sect">Mahsulotlar</div><div class="tiles three">' + mini('lookup', 'search', 'Ma\'lumot') + mini('newitem', 'plus', 'Yangi mahsulot') + mini('barcode', 'barcode', 'Shtrix kodlar') + '</div>' +
     (CFG.fin ? '<div class="tiles" style="margin-top:14px"><div class="tile dark row1" data-k="fin"><span class="ic">' + ICO(IC.wallet, '#14243a') + '</span><span class="tx"><b>Moliya</b><br><span style="font-size:12px;color:#aebbd0">' + (fc ? 'Hisoblarda: ' + fmt(fc.total, 0) + ' so\'m' : 'Qarzlar, to\'lovlar, hisoblar') + '</span></span></div></div>' : '');
   // Bosh ekrandagi qidiruv: natija «Mahsulot ma'lumoti» ekranida ochiladi
@@ -846,6 +876,7 @@ async function screenSettings() {
 
 // ---------- Hujjatlar ro'yxati ----------
 function screenDocList(kind) {
+  if (kind === 'orders') return screenOrders();
   const T = DOCS[kind];
   return async function () {
     setTitle(T.long);
@@ -870,6 +901,7 @@ function screenDocList(kind) {
 
 // ---------- Yangi hujjat ----------
 function screenDocNew(kind) {
+  if (kind === 'orders') return screenOrderNew();
   const T = DOCS[kind];
   return async function () {
     setTitle('Yangi: ' + T.title);
@@ -925,6 +957,110 @@ function screenDocNew(kind) {
     });
   };
 }
+// ---------- Chakana buyurtmalar ----------
+function screenOrders() {
+  return async function () {
+    setTitle('Buyurtmalar');
+    const f = LS.get('ord_f', 'active');
+    const FL = [['active', 'Faol'], ['new', 'Yangi'], ['approved', 'Tasdiqlangan'], ['finished', 'Yakunlangan'], ['canceled', 'Bekor']];
+    $('#view').innerHTML = '<button class="btn gold" id="new">＋ Yangi buyurtma</button>' +
+      '<div class="mvchips" id="of" style="margin-top:10px">' + FL.map(([k, n]) => '<button class="mvchip' + (k === f ? ' on' : '') + '" data-f="' + k + '">' + n + '</button>').join('') + '</div>' +
+      '<div id="orders"><div class="empty"><span class="spin" style="border-color:var(--pri);border-right-color:transparent"></span></div></div>';
+    $('#new').onclick = () => go(screenOrderNew());
+    let all = [];
+    const draw = () => {
+      const k = LS.get('ord_f', 'active');
+      const L = all.filter(d => { const st = ordSt(d); return k === 'active' ? ['new', 'approved', 'processing', 'paying'].includes(st) : k === 'approved' ? ['approved', 'processing', 'paying'].includes(st) : st === k; });
+      $('#orders').innerHTML = L.length ? L.map(d => { const st = ORD_ST[ordSt(d)];
+        return '<div class="card ordc" data-id="' + d.id + '"><div class="r"><b>' + esc(d.code || '№' + d.id) + '</b><span class="ost ' + st[1] + '">' + st[0] + '</span></div>' +
+          '<div class="muted">' + esc(ordWho(d) || '—') + '</div>' +
+          '<div class="r"><span class="muted" style="font-size:12px">' + esc([(d.from && d.from.name), (d.delivery_type && d.delivery_type.name), d.delivery_date ? dstr(d.delivery_date) + ' ' + new Date(d.delivery_date * 1000).toTimeString().slice(0, 5) : ''].filter(Boolean).join(' · ')) + '</span><b>' + fmt(d.amount || 0, 0) + '</b></div></div>'; }).join('')
+        : '<div class="empty">Buyurtmalar yo\'q</div>';
+      $('#orders').querySelectorAll('.ordc').forEach(el => el.onclick = () => { const d = all.find(x => x.id === +el.dataset.id); if (ordSt(d) === 'new') go(screenDoc('orders', d)); else orderSheet(d, load); });
+    };
+    $('#of').querySelectorAll('.mvchip').forEach(b => b.onclick = () => { LS.set('ord_f', b.dataset.f); $('#of').querySelectorAll('.mvchip').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+    const load = async () => {
+      try { const j = await api('docorderdelivery/get', { filters: [F('deleted_mark', false), F('start_date', today() - 30 * 86400)], limit: 100, offset: 0 }); all = (j.result || []).sort((a, b) => (b.date || 0) - (a.date || 0) || b.id - a.id); draw(); }
+      catch (e) { $('#orders').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+    };
+    load();
+  };
+}
+// Tasdiqlangan / yakunlangan buyurtmani ko'rish
+async function orderSheet(d, reload) {
+  const st = ordSt(d), S = ORD_ST[st];
+  const m = sheet('<h3>' + esc(d.code || '№' + d.id) + ' <span class="ost ' + S[1] + '">' + S[0] + '</span></h3>' +
+    '<div class="muted">' + esc(ordWho(d) || '—') + '</div>' +
+    (d.address ? '<div class="muted">📍 ' + esc(d.address) + '</div>' : '') + (ordNote(d) ? '<div class="muted">💬 ' + esc(ordNote(d)) + '</div>' : '') +
+    '<div class="list" id="osl" style="margin-top:8px"><div class="empty">Yuklanmoqda…</div></div>' +
+    '<div class="jami"><span>Jami</span><b>' + fmt(d.amount || 0, 2) + ' so\'m</b></div>' +
+    '<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">' +
+    (st === 'approved' ? '<button class="btn sec" data-a="edit">✏️ Qayta tahrirlash</button>' : '') +
+    (['new', 'approved', 'processing', 'paying'].includes(st) ? '<button class="btn sec" data-a="cancel" style="color:#b3261e">Bekor qilish</button>' : '') +
+    '<button class="btn sec" data-a="close">Yopish</button></div>');
+  try {
+    const j = await api('orderdeliveryoperation/get', { filters: [F('document_id', d.id)], limit: 250 });
+    const L = j.result || [];
+    m.querySelector('#osl').innerHTML = L.length ? L.map((l, i) => '<div class="it"><div class="main"><div class="t">' + (i + 1) + '. ' + esc((l.item && l.item.name) || '') + '</div><div class="s">' + fmt(l.quantity) + ' × ' + fmt(l.price, 2) + '</div></div><div class="r">' + fmt((+l.quantity || 0) * (+l.price || 0), 2) + '</div></div>').join('') : '<div class="empty">Tovar yo\'q</div>';
+  } catch (e) { m.querySelector('#osl').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+  m.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+    const a = b.dataset.a;
+    if (a === 'close') return m.remove();
+    try {
+      if (a === 'cancel') { if (!(await confirmBox('Buyurtma bekor qilinadi (mijoz rad etdi). Davom etasizmi?', 'Bekor qilish'))) return; await api('docorderdelivery/setstatus', { id: d.id, status: 'Canceled' }); toast('Buyurtma bekor qilindi', 'ok'); }
+      if (a === 'edit') { await api('docorderdelivery/tobeginning', { id: d.id }); toast('Buyurtma «Yangi» holatiga qaytdi', 'ok'); m.remove(); d.status = { name_var: 'New' }; return go(screenDoc('orders', d)); }
+      m.remove(); reload && reload();
+    } catch (e) { toast(e.message, 'bad'); }
+  });
+}
+function screenOrderNew() {
+  return async function () {
+    setTitle('Yangi buyurtma');
+    $('#view').innerHTML = '<div class="empty">Yuklanmoqda…</div>';
+    let froms = [], types = [], stocks = [], pts = [];
+    try { [froms, types, stocks, pts] = await Promise.all([refList('deliveryfrom', 'deliveryfrom/get'), refList('deliverytype', 'deliverytype/get').catch(() => []), ref('stock'), ref('pricetype')]); }
+    catch (e) { $('#view').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; return; }
+    froms = froms.filter(x => !x.deleted);
+    const last = LS.get('last_orders', {});
+    const retail = (pts.find(p => p.id === last.price_type_id) || pts.find(p => /розн|chakana/i.test(p.name)) || pts[0] || {}).id;
+    const chip = (id, list, sel) => '<div class="mvchips" id="' + id + '">' + list.map(x => '<button type="button" class="mvchip' + (x.id === sel ? ' on' : '') + '" data-id="' + x.id + '">' + esc(x.name) + '</button>').join('') + '</div>';
+    if (!froms.length) { $('#view').innerHTML = '<div class="card">⚠️ REGOS\'da «Buyurtma manbalari» (Источники заказов) yo\'q. Avval REGOS: Store Management\'da kamida bittasini yarating (masalan, «Telegram», «Telefon»).</div>'; return; }
+    $('#view').innerHTML = '<div class="card">' +
+      '<label>Manba</label>' + chip('ofrom', froms, last.from_id || froms[0].id) +
+      '<label>Mijoz ismi</label><input id="oname" placeholder="Masalan: Malika opa" autocomplete="off">' +
+      '<label>Telefon</label><input id="ophone" inputmode="tel" placeholder="+998 __ ___ __ __" value="+998 ">' +
+      (types.length ? '<label>Qanday oladi</label>' + chip('otype', types, last.type_id || types[0].id) : '') +
+      '<div id="odel"><label>Manzil</label><input id="oaddr" placeholder="Ko\'cha, uy…">' +
+      '<label>Vaqt</label><input id="odate" type="datetime-local"></div>' +
+      '<label>Izoh</label><input id="onote" placeholder="Masalan: non yangi bo\'lsin">' +
+      (stocks.length > 1 ? '<label>Ombor</label><select id="ostock">' + stocks.map(x => '<option value="' + x.id + '"' + (x.id === last.stock_id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select>' : '') +
+      '<label>Narx turi</label><select id="opt">' + pts.map(x => '<option value="' + x.id + '"' + (x.id === retail ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select>' +
+      '</div><button class="btn" id="create">Davom etish → tovarlar</button>';
+    const sel = id => { const c = $('#' + id + ' .mvchip.on'); return c ? +c.dataset.id : null; };
+    const syncDel = () => { const t = types.find(x => x.id === sel('otype')); $('#odel').style.display = !types.length || ordIsDelivery(t) ? '' : 'none'; };
+    ['ofrom', 'otype'].forEach(id => { const el = $('#' + id); if (el) el.querySelectorAll('.mvchip').forEach(b => b.onclick = () => { el.querySelectorAll('.mvchip').forEach(x => x.classList.toggle('on', x === b)); syncDel(); }); });
+    syncDel();
+    const dt = new Date(Date.now() + 2 * 3600e3); dt.setMinutes(0, 0, 0); $('#odate').value = new Date(dt - dt.getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
+    $('#oname').focus();
+    $('#create').onclick = e => busy(e.currentTarget, async () => {
+      const name = $('#oname').value.trim(), phone = $('#ophone').value.replace(/\s+/g, ' ').trim(), note = $('#onote').value.trim();
+      if (!name && phone.replace(/\D/g, '').length < 9) throw new Error('Mijoz ismi yoki telefonini kiriting');
+      const stock_id = $('#ostock') ? +$('#ostock').value : (stocks[0] || {}).id;
+      const body = { date: today(), from_id: sel('ofrom'), price_type_id: +$('#opt').value, stock_id };
+      if (phone.replace(/\D/g, '').length >= 9) body.phone = phone;
+      const t = types.find(x => x.id === sel('otype'));
+      if (t) body.delivery_type_id = t.id;
+      if (!types.length || ordIsDelivery(t)) { const a = $('#oaddr').value.trim(); if (a) body.address = a; if ($('#odate').value) body.delivery_date = Math.floor(new Date($('#odate').value).getTime() / 1000); }
+      body.description = ((name ? '👤 ' + name : '') + (note ? (name ? '\n' : '') + note : '')).slice(0, 300) || undefined;
+      const j = await api('docorderdelivery/add', body);
+      LS.set('last_orders', { from_id: body.from_id, type_id: body.delivery_type_id, stock_id, price_type_id: body.price_type_id });
+      const doc = { id: j.result.new_id, date: body.date, phone: body.phone, address: body.address, description: body.description, delivery_date: body.delivery_date,
+        stock: stocks.find(x => x.id === stock_id), price_type: pts.find(x => x.id === body.price_type_id), from: froms.find(x => x.id === body.from_id), delivery_type: t, status: { name_var: 'New' } };
+      toast('Buyurtma yaratildi', 'ok');
+      await go(screenDoc('orders', doc), false);
+    });
+  };
+}
 function pickPartner() {
   return new Promise(res => {
     const m = sheet('<h3>Kontragent</h3><input id="psrch" placeholder="Nomi yoki INN…" autocomplete="off"><div class="list" id="plist" style="margin-top:8px"></div><button class="btn sec" style="margin-top:10px">Bekor qilish</button>');
@@ -947,7 +1083,7 @@ function pickPartner() {
 function screenDoc(kind, doc) {
   const T = DOCS[kind];
   return async function (ctx) {
-    setTitle(T.title + ' ' + (doc.code || '№' + doc.id));
+    setTitle((T.one || T.title) + ' ' + (doc.code || '№' + doc.id));
     { const keep = ['id', 'code', 'date', 'open_date', 'partner', 'stock', 'stock_sender', 'stock_receiver', 'price_type', 'description']; const d0 = {}; keep.forEach(k => { if (doc[k] != null) d0[k] = doc[k]; }); LS.set('lastdoc', { kind, doc: d0 }); }
     let locked = false, lines = [], lastId = null;
     const stockId = T.stockOf(doc);
@@ -955,8 +1091,8 @@ function screenDoc(kind, doc) {
     // Chiqishda hujjatni bo'shatamiz, lekin javobni kutmaymiz — ekran darhol almashadi
     ctx.leave = () => { if (locked) { locked = false; api(T.doc + '/unlock', { ids: [doc.id] }).catch(() => {}); } };
 
-    const priced = kind === 'purchase' || kind === 'returns' || kind === 'wholesale';
-    const unitPrice = l => kind === 'wholesale' ? +l.price || 0 : +l.cost || 0;
+    const priced = kind === 'purchase' || kind === 'returns' || kind === 'wholesale' || kind === 'orders';
+    const unitPrice = l => kind === 'wholesale' || kind === 'orders' ? +l.price || 0 : +l.cost || 0;
     const qtyOf = l => kind === 'inventory' ? l.actual_quantity : l.quantity;
     let fast = !!LS.get('fast_' + kind, false);
     const sub = [T.who(doc), T.where(doc)].filter(Boolean).join(' · ');
@@ -1101,6 +1237,7 @@ function screenDoc(kind, doc) {
           if (kind === 'returns') row.cost = r.cost;
           if (kind === 'purchase') { row.cost = r.cost; if (r.price != null && !isNaN(r.price)) row.price = r.price; }
           if (kind === 'wholesale' && r.price != null && !isNaN(r.price)) { row.price = r.price; row.price2 = r.price; }
+          if (kind === 'orders') row.price = r.price != null && !isNaN(r.price) ? r.price : (+x.price || 0);
           const j = await api(T.op + '/add', [row]);
           const id = newId(j);
           if (id) { lines.unshift(Object.assign({ id, item: itemInfo }, row)); lastId = id; } else await load();
@@ -1120,7 +1257,7 @@ function screenDoc(kind, doc) {
         if (!(c > 0)) return addItem(x);
         r.cost = c; if (kind === 'purchase' && x.price) r.price = +x.price;
       }
-      if (kind === 'wholesale') { if (!(x.price > 0)) return addItem(x); r.price = +x.price; }
+      if (kind === 'wholesale' || kind === 'orders') { if (!(x.price > 0)) return addItem(x); r.price = +x.price; }
       return addItem(x, r);
     };
 
@@ -1218,6 +1355,18 @@ function screenDoc(kind, doc) {
               toast('Hujjat o\'tkazildi va ' + sumFmt(r.pay.amount) + ' to\'landi', 'ok');
             } catch (err) { toast('Hujjat o\'tkazildi, lekin to\'lov o\'tmadi: ' + err.message + '. «Moliya» → «To\'lov qilish» orqali to\'lang.', 'bad'); }
           } else toast('Hujjat o\'tkazildi', 'ok');
+          ctx.leave = null; await back();
+        });
+        return;
+      }
+      if (kind === 'orders') {
+        const sum = lines.reduce((a, l) => a + unitPrice(l) * (+qtyOf(l) || 0), 0);
+        if (!(await confirmBox('Buyurtma tasdiqlanadi va kassaga chiqadi. Kassir REGOS POS\'da ochib to\'lovni qabul qiladi.<br><br><b>' + lines.length + ' poz · ' + sumFmt(sum) + '</b><br>Tasdiqlangandan keyin tovarlarni o\'zgartirib bo\'lmaydi.', 'Tasdiqlash'))) return;
+        await busy(e.currentTarget, async () => {
+          if (locked) { await api(T.doc + '/unlock', { ids: [doc.id] }).catch(() => {}); locked = false; }
+          await api(T.doc + '/setstatus', { id: doc.id, status: 'Approved' });
+          toast('Buyurtma tasdiqlandi — kassada ko\'rinadi', 'ok'); beep(true);
+          try { localStorage.removeItem('tsd_lastdoc'); } catch (x) {}
           ctx.leave = null; await back();
         });
         return;
@@ -1834,7 +1983,7 @@ async function docPrintData(kind, doc, lines) {
   const c = CAT.peek(T.stockOf(h), h.price_type && h.price_type.id) || CAT.peek(0, 0);
   const unitOf = l => (l.item && l.item.unit && l.item.unit.name) || (c && c.items.get(l.item_id || (l.item && l.item.id)) && (c.items.get(l.item_id || l.item.id).item.unit || {}).name) || 'шт';
   const withPrice = kind !== 'movement';
-  const priceOf = l => kind === 'wholesale' ? +l.price || 0 : +l.cost || 0;
+  const priceOf = l => kind === 'wholesale' || kind === 'orders' ? +l.price || 0 : +l.cost || 0;
   const rows = lines.slice().reverse().map((l, i) => {
     const it = l.item || {};
     const q = +l.quantity || 0, p = priceOf(l);
@@ -1844,7 +1993,7 @@ async function docPrintData(kind, doc, lines) {
   const nm = o => (o && o.name) || '';
   let left, right;
   if (kind === 'movement') { left = ['Откуда:', nm(h.stock_sender)]; right = ['Куда:', nm(h.stock_receiver)]; }
-  else { left = ['Склад:', nm(h.stock)]; right = [kind === 'wholesale' ? 'Покупатель:' : kind === 'returns' ? 'Поставщик:' : 'Контрагент:', nm(h.partner)]; }
+  else { left = ['Склад:', nm(h.stock)]; right = [kind === 'orders' || kind === 'wholesale' ? 'Покупатель:' : kind === 'returns' ? 'Поставщик:' : 'Контрагент:', kind === 'orders' ? (ordWho(h) || '—') : nm(h.partner)]; }
   return {
     kind, title: titles[kind] || 'НАКЛАДНАЯ', no: h.code || String(h.id), date: dstr(h.date || h.open_date), left, right,
     withPrice, sumHead: kind === 'purchase' ? 'Стоимость Поставки' : 'Сумма', rows,
